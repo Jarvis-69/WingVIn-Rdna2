@@ -1,12 +1,22 @@
 # Compiled shaders, made again at the first start
 /cache/
 
-# Personal: logs, saves, state of the game
+# Build output of the mod
+target/
+
+# Personal: logs, saves, state of the game, benchmark reports, launcher window
 /logs/
 /saves/
 /state/
+/benchmarks/
+/gui.json
+/launcher-window.txt
 /mods/.pengvin/logs/
 /mods/.last-load
+
+# Bundled WingVIn mods that this repository leaves out
+/built-in/mods/villain-wear/
+/built-in/mods/spotify-radio/
 
 # Previous version, kept by the updater
 /previous/
@@ -17,3 +27,4 @@
 # Temporary files
 /temp/
 *.lock
+!/mod-source/**/Cargo.lock

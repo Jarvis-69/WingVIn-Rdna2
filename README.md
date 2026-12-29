@@ -18,7 +18,7 @@ This fork is WingVIn 0.1.17 set up for Radeon RX 6000 (RDNA 2) cards and 21:9 sc
 
 ### Code added: the "Aim, shadows and trees" mod
 
-A separate library in `mods/aim-shadows-trees`. It changes a few instructions of the title in memory at start-up. Each fix has its own switch.
+A separate library in `mods/aim-shadows-trees`, with its source code in [mod-source/aim-shadows-trees](mod-source/aim-shadows-trees). It changes a few instructions of the title in memory at start-up. Each fix has its own switch.
 
 | Fix | Original behaviour | With the mod | Ported from |
 |---|---|---|---|
@@ -42,6 +42,10 @@ A separate library in `mods/aim-shadows-trees`. It changes a few instructions of
 | `title.first_person` | `true` | `false` |
 
 Everything else keeps the original defaults.
+
+### Left out of this repository
+
+Two mods bundled with WingVIn, Villain Wear and Spotify Radio, are not in this repository. See the original project for them.
 
 ## Benchmarks
 
@@ -91,3 +95,5 @@ See [README.txt](README.txt) for WingVIn's own requirements and instructions, an
 ## License
 
 GPL-3.0-or-later, like WingVIn: see [LICENSE.txt](LICENSE.txt). [CREDITS.txt](CREDITS.txt) names the projects WingVIn is made from. The libraries in `deps` keep their own licenses.
+
+This fork is not affiliated with the publisher of the title.

@@ -1,0 +1,27 @@
+[package]
+name = "aim-shadows-trees"
+version = "1.0.1"
+edition = "2024"
+rust-version = "1.98"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+name = "aim_shadows_trees"
+crate-type = ["cdylib"]
+
+[dependencies]
+# The interface of WingVIn's mods, copied from its sources (0.1.18, the same as in 0.1.17); only its Cargo.toml differs.
+pengvin-mod = { path = "pengvin-mod" }
+
+[dev-dependencies]
+iced-x86 = "1.22.0"
+
+[workspace]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[profile.release]
+debug = "line-tables-only"
