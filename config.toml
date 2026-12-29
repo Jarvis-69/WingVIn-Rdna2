@@ -1,0 +1,25 @@
+game = 'C:\Games\Grand Theft Auto VI\game'
+
+# Matched on 2026-12-29 to Suspect-rdna2-21x9 (tests 20 and 21). The output follows the screen: 3440x1440.
+[display]
+upscaler = "fsr4"
+upscaler_quality = "quality"
+fsr_sharpness = 0.0
+frame_generation = "xefg"
+frame_generation_frames = 2
+# In milliseconds: at most 120 rendered frames per second.
+frame_interval = 8.333
+hdr = true
+hdr_peak = 400.0
+hdr_ui_white = 250.0
+# All the lighter shaders made for RDNA 2 (by default: only some of them).
+fast_shaders = true
+perf_hud = "fps"
+ray_tracing_quality = "console"
+
+[graphics]
+# Half the motion blur, as in Suspect with 2x generated frames.
+motion_blur_scale = 0.5
+
+[title]
+first_person = false
