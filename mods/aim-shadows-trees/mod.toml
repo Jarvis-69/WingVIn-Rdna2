@@ -1,0 +1,7 @@
+name = "Aim, shadows and trees"
+version = "1.0.1"
+abi = "1.2"
+author = "after PengVIn, mandy and tequila"
+description = "Taking aim no longer reloads the scene at once, fence and palm shadows stay smooth, and far trees change shape more gradually."
+library = "aim_shadows_trees.dll"
+enabled = false

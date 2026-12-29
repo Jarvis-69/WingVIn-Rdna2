@@ -1,0 +1,19 @@
+# Compiled shaders, made again at the first start
+/cache/
+
+# Personal: logs, saves, state of the game
+/logs/
+/saves/
+/state/
+/mods/.pengvin/logs/
+/mods/.last-load
+
+# Previous version, kept by the updater
+/previous/
+
+# Too large for GitHub (100 MB per file): see Releases
+/WingVIn.exe
+
+# Temporary files
+/temp/
+*.lock
