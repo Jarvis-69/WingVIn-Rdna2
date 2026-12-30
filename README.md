@@ -44,14 +44,11 @@ A separate library in `mods/aim-shadows-trees`, with its source code in [mod-sou
 |---|---|---|
 | `display.upscaler` | `title` (the game's own) | `fsr4` |
 | `display.upscaler_quality` | `quality` | `quality` (2288x960 at 3440x1440) |
-| `display.fsr_sharpness` | 0.2 | 0.0 |
 | `display.frame_generation` | `off` | `xefg` (XeSS, 2x) |
 | `display.frame_interval` | 10.0 ms (100 FPS) | 8.333 ms (120 FPS) |
 | `display.fast_shaders` | `auto` | `true` (all the lighter RDNA 2 shaders) |
-| `display.hdr` | `false` | `true` (400 nits peak, 250 nits menus) |
-| `display.perf_hud` | `off` | `fps` |
+| `display.hdr` | `false` | `true` (peak brightness as the display reports it, 250 nits menus) |
 | `graphics.motion_blur_scale` | unset | 0.5 |
-| `title.first_person` | `true` | `false` |
 
 Everything else keeps the original defaults.
 
@@ -61,7 +58,7 @@ Two mods bundled with WingVIn, Villain Wear and Spotify Radio, are not in this r
 
 ## Benchmarks
 
-Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The three tests below use different routes and settings, so compare figures only within one table.
+Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The three tests below use different routes and settings, so compare figures only within one table. All runs were made with `display.fsr_sharpness` at 0.0 and `display.hdr_peak` at 400; this fork now uses the original defaults for both (0.2, and the display's own peak).
 
 ### Versions and settings
 
