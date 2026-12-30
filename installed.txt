@@ -1,27 +1,14 @@
 pengvin-update 1
-serial 1798518216
-version 0.1.17
-note Fewer crashes and driver timeouts with ray tracing: a ray sent to memory that is not there no longer stops the graphics card. Reproduced and mended on an RX 7800 XT; not run on an RX 9000 yet.
-note A black screen with sound: the game notices that no picture arrives and takes another way to the screen by itself. Meant above all for Windows 10 and for Windows 11 before 24H2, where it could not be tried. With HDR the last of these ways is not there.
-note A start that closed itself after about 30 seconds should no longer do so.
-note Windows before 11 24H2: other programs' graphics add-ons stay out of the game, except recorders. One of them stopped the game at its start for a player.
-note When the graphics card hangs, the whole PC should no longer freeze with it. The game may still close.
-note Little free memory: the game leaves more of it free, and textures adapt.
-note Cards with 8 to 12 GB: a full card keeps what is near you, about 10% more frames in a test with 11 GB.
-note RX 9000 with Memory Compression off: about 3 GB less card memory at 4K. Not run on such a card yet.
-note A more familiar key layout: F gets in and out, E is the horn, H the headlights, Q the radio, O changes the seat, X ducks. Your own changes stay.
-note Right click aims, middle click is the ability; the two were swapped.
-note The mouse uses the weapon wheel's tabs, quick slots and items. Scrolling changes weapons while the wheel is closed.
-note A short right click in the driver's seat puts the gun away.
-note The mouse no longer leaves the game in full screen, and it turns the camera and zooms in photo mode.
-note N no longer shows the mouse pointer. The game has no gesture wheel, so that key is gone.
-note The Keyboard tab shows its keys again. The launcher finds keys by action or by key.
-note New option: the vehicle camera can stay where you leave it.
-note Trees no longer vanish between near and far at high and ultra, with thanks to KittenSX.
-note Villain Wear 0.2.5-hotfix.
-note PengVIn's newest changes, with its achievement icons and settings pictures.
-note Reports say more about why a graphics card was lost.
-note A new graphics driver: all shaders are prepared once more.
+serial 1798589137
+version 0.1.21
+note Fixed: random crashes with a lost graphics card, new in 0.1.20
+note Full graphics memory: no more long drops to about 15 fps. Short stops can still happen when the card is full
+note Smooth turning on foot with a keyboard
+note Starts with ReShade's files beside it. Not tested with ReShade itself
+note Hair that flashed in some colors: likely fixed
+note Ryzen AI and other built-in graphics: textures should load fully again
+note The F3 display counts generated frames for XeSS and FSR 3x too
+note Picking the game's folder as mods folder lists only mods
 part f4a65fe8ae5c28637728c9d7bf9c7be9e3d146d28c76020df6b30ad010cc47a7 16496
 file 60e927d64851d5f668bcfe0a3562dbe91182a699a3a01283c4767057f25994d2 43255 CREDITS.txt
 part 07eed6d3a70e6576b120f753e82950b8e55382cfc2cd77865cf5edb45da2e4db 2212
@@ -32,9 +19,9 @@ part 108c6eb91601378642ac68c90a9e60af0fecf3a7c3be7e66690f3b01de23a0c4 1398
 file fef101b48aad82327e034d3760459659e22dd18540102608a6f314766474843f 2741 README.txt
 part 863d406b43c6eebb48bcc45198dd0674348ae83b6fa524ee61d3d391a1f974d3 750785
 file e3e6127636db37e7545e74574db2aadd63dd3a7dd88a160d193326a11fc387a5 1838080 SDL3.dll
-part bb02e8fe90c79b6c1105d263520349a8a220f0a4307f0fd388857d2e5203b1b5 77268844
+part 0fe42f5ff78a5f10f34f6feb4f7caccc555cca8ed04589a1a0163d3719d2ee2f 77322328
 pieces 19
-file f810cb62963aff04a4e0f6d8647b1971e8843cd7457ad3664dc2b2fd9ec2b89c 221442560 WingVIn.exe
+file d0e2a5188921d46eaadd2c9dc6898103a5c8c7a2d8cfcf7d0027d1accff2106a 221867008 WingVIn.exe
 part c5bd1857abfc32c3d25ddb516f89501951a2b4c813d90593756bfcd8d2b299ad 13131584
 pieces 4
 file f0f5995717e6eef13396fdae3cee39ed4e35e5f44fa93405a8b5dac5cb1cad40 808448 built-in/mods/cheat-menu/cheat_menu.dll
@@ -530,10 +517,10 @@ file e08a79095b2358bd66920235ca0b946913636c5f0781b83b160510959b813fce 10148352 d
 file e00e323cfbcca69fe13267ab991e48df9b5c5cfde46c99e24d1d0f6a1d16af80 40 deps/fsr4/amd_fidelityfx_framegeneration_vk_mfg.source
 file 4a7e895af6e0b615d40a84d59eb8c2b1054ad91cdd0c739567940270d51bdab7 36135696 deps/fsr4/amd_fidelityfx_upscaler_vk.dll
 file 32357259b965d6a8001e9e508ba60eda6034027c5923a7d226ffbaff813c2bfb 65770 deps/fsr4/license.md
-part 8cd7d5c397a57c31fb51ca9defb2a5c6f6580058c43dd23e3dd852735f7f8a80 4536233
+part bcf2d94bc6c85a44b732984fa9d5d695d4336edab4397f7fd6ba0c95994bd045 4540918
 pieces 2
 file 0d1a0472ecc81830e75c20d59b0ea02841e3db21255e0ebad97ab682c54d6615 1816 deps/mesa-inst/LICENSE-Mesa.txt
-file 6d2395cf906e0333cfce8a427d301160770dc656282b8033993041c809c9855d 18871808 deps/mesa-inst/bin/vulkan_radeon.dll
+file 4aa54fe6984c99d2d1074ca3155830448177974c233687e69af80bcfa7943319 18882560 deps/mesa-inst/bin/vulkan_radeon.dll
 file 92915e94bd7a82dc6bc278d2c73c7d7cc8c28a276ef9e4f7d25622a73859a704 102400 deps/mesa-inst/bin/z-1.dll
 file b0045bfff00834c7d39e55f70a01e12b627de490e3a2d3588d96005eef7553eb 135 deps/mesa-inst/share/vulkan/icd.d/radeon_icd.x86_64.json
 part 864bd88d05e797d3ec58d7695d1589cd03586b7801bf0acea5233ee16f0aaacb 203320
