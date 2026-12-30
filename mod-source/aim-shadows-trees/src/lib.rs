@@ -1,4 +1,4 @@
-//! Three fixes for WingVIn, taken from other ports of the title, each with a switch in the pause menu
+//! Four fixes for WingVIn, taken from other ports of the title, each with a switch in the pause menu
 //! (WingVIn > Mods). They change the title's code before it runs, so a switch counts from the next start.
 //!
 //! Every place is compared with what the title 1.0.2.1 has before it is changed. One that differs, after an update of
@@ -6,6 +6,7 @@
 
 mod aim;
 mod shadows;
+mod textures;
 mod trees;
 
 use pengvin_mod::{Host, LogLevel, NativeMod, declare_mod};
@@ -20,7 +21,7 @@ struct Fix {
     place: fn(&Host) -> Result<(), String>,
 }
 
-const FIXES: [Fix; 3] = [
+const FIXES: [Fix; 4] = [
     Fix {
         key: "aim",
         label: "Smooth aiming",
@@ -42,6 +43,14 @@ const FIXES: [Fix; 3] = [
         description: "A far tree turns into its detailed model over 10 metres instead of 5. \
                       Takes effect at the next start.",
         place: trees::place,
+    },
+    Fix {
+        key: "textures",
+        label: "Textures for the size shown",
+        description: "With an upscaler, textures are loaded for the size of the screen, not for the smaller picture \
+                      the upscaler starts from. Takes more card memory, and less again as the card fills up. \
+                      Takes effect at the next start.",
+        place: textures::place,
     },
 ];
 
@@ -66,6 +75,10 @@ impl NativeMod for Fixes {
             host.log(level, &format!("{}: {state}", fix.key));
         }
         Ok(Self)
+    }
+
+    fn shutdown(&self) {
+        textures::stop();
     }
 }
 
@@ -153,6 +166,8 @@ mod tests {
             (aim::MARGIN_AT, aim::MARGIN.len()),
             (shadows::WAY_AT, shadows::WAY.len()),
             (trees::LOAD_AT, trees::LOAD.len()),
+            (textures::FLAG_AT, textures::FLAG.len()),
+            (textures::BIAS_AT, 5),
         ];
         places.sort_unstable();
         assert!(places.windows(2).all(|w| w[0].0 + w[0].1 <= w[1].0));

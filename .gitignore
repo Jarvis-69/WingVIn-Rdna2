@@ -12,6 +12,8 @@ target/
 /gui.json
 /launcher-window.txt
 /mods/.pengvin/logs/
+/mods/.pengvin/settings/
+/mods/.pengvin/config/
 /mods/.last-load
 
 # Bundled WingVIn mods that this repository leaves out
