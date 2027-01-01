@@ -1,9 +1,8 @@
 game = 'C:\Games\Grand Theft Auto VI\game'
 
-# Settings for RX 6000 cards and a 16:9 screen of 1920x1080.
+# Settings for RX 6000 cards.
 [display]
-# Another screen: write its size here, like "2560x1440" or "3440x1440", or delete the line to follow the screen.
-output = "1920x1080"
+# The picture follows the screen. For a fixed size, add a line like: output = "1920x1080"
 upscaler = "fsr4"
 upscaler_quality = "quality"
 fsr_sharpness = 0.2

@@ -8,7 +8,7 @@
 - **Forked from:** WingVIn 0.1.22, commit `fbc70cfd`
 - **WingVIn is itself a fork of** [PengVIn](https://radicle.network/nodes/seed.radicle.garden/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b)
 
-This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards. Its settings are made for a 16:9 screen of 1920x1080, and [other screens](#other-screens) take one line. It was tested at 3440x1440. It adds five fixes from PengVIn to the program, and one mod with four more fixes.
+This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards. The picture follows your screen, 16:9 or 21:9. It was tested at 3440x1440. It adds five fixes from PengVIn to the program, and one mod with four more fixes.
 
 ## What differs from the original
 
@@ -43,7 +43,6 @@ A separate library in `mods/aim-shadows-trees`, with its source code in [mod-sou
 
 | Setting | Original default | This fork |
 |---|---|---|
-| `display.output` | unset (follows the screen) | `1920x1080` (new in r4) |
 | `display.upscaler` | `title` (the game's own) | `fsr4` |
 | `display.upscaler_quality` | `quality` | `quality` (67% of the width and height) |
 | `display.frame_generation` | `off` | `xefg` (XeSS, 2x) |
@@ -53,11 +52,11 @@ A separate library in `mods/aim-shadows-trees`, with its source code in [mod-sou
 
 Everything else keeps the original defaults. HDR is off again since r4, as in the original.
 
-### Other screens
+### Your screen
 
 In `config.toml`, under `[display]`:
 
-- **Another size, 21:9 included:** change `output`, for example to `"2560x1440"` or `"3440x1440"`, or delete the line to follow the screen.
+- **Size:** nothing to set, the picture follows the screen. For a fixed size, add `output = "1920x1080"`, with your own numbers.
 - **HDR screen:** set `hdr = true`. Releases up to `v0.1.22-r3` also had `hdr_ui_white = 250.0`.
 
 ### Left out of this repository
@@ -66,7 +65,7 @@ Two mods bundled with WingVIn, Villain Wear and Spotify Radio, are not in this r
 
 ## Benchmarks
 
-Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The tests below use different routes and settings, so compare figures only within one table. The runs of 1 January 2027 (all of 0.1.22, and the second one of 0.1.21) use the settings this fork had up to `v0.1.22-r3`: 3440x1440, HDR and motion blur at 0.5. The settings of r4 (1920x1080, no HDR, no motion blur) have not been benchmarked. The earlier runs had `display.fsr_sharpness` at 0.0 and `display.hdr_peak` at 400.
+Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The tests below use different routes and settings, so compare figures only within one table. The runs of 1 January 2027 (all of 0.1.22, and the second one of 0.1.21) use the settings this fork had up to `v0.1.22-r3`: 3440x1440, HDR and motion blur at 0.5. The settings of r4 (no HDR, no motion blur) have not been benchmarked, nor has any 16:9 screen. The earlier runs had `display.fsr_sharpness` at 0.0 and `display.hdr_peak` at 400.
 
 ### Versions and settings
 
