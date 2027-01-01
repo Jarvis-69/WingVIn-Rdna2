@@ -1,41 +1,41 @@
 pengvin-update 1
-serial 1798589137
-version 0.1.21
-note Fixed: random crashes with a lost graphics card, new in 0.1.20
-note Full graphics memory: no more long drops to about 15 fps. Short stops can still happen when the card is full
-note Smooth turning on foot with a keyboard
-note Starts with ReShade's files beside it. Not tested with ReShade itself
-note Hair that flashed in some colors: likely fixed
-note Ryzen AI and other built-in graphics: textures should load fully again
-note The F3 display counts generated frames for XeSS and FSR 3x too
-note Picking the game's folder as mods folder lists only mods
-part f4a65fe8ae5c28637728c9d7bf9c7be9e3d146d28c76020df6b30ad010cc47a7 16496
-file 60e927d64851d5f668bcfe0a3562dbe91182a699a3a01283c4767057f25994d2 43255 CREDITS.txt
+serial 1798683087
+version 0.1.22
+note Full graphics memory: far fewer freezes and drops, most of all at 4K and on 8 GB cards
+note PCs with 16 GB of RAM: no more long freeze as the world loads
+note Generated frames come much more evenly with FSR, XeSS and Apex
+note Mods for VISE, ViceHook and ScriptHook VI work without installing anything extra, from one mods folder
+note ReShade works
+note The detailed vibration made for the PS5 controller works on every controller
+note Fixed: a graphics driver crash seen on an RX 7900 XT, and a crash at the title screen
+note The window can be resized, and Esc always goes back in menus
+part d50fdf698c655a6ba2f3ad23c1451c3b7bc186224792fd000138a180f6056132 17376
+file 37608b111e4d12fd14a83c21d3214e5fa60b5fb78317a852d8829f02907848b3 46175 CREDITS.txt
 part 07eed6d3a70e6576b120f753e82950b8e55382cfc2cd77865cf5edb45da2e4db 2212
 file 04ed6f9018d5cbab919120a19bbbce1309504ea4c73fe68e8f523fae2af43585 5213 KEYBINDS.txt
 part 0aa5340400fbd8471e79269186b2e95f122f726f44e8c4d22327b9eb8aa8fd59 12285
 file 230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809 35823 LICENSE.txt
-part 108c6eb91601378642ac68c90a9e60af0fecf3a7c3be7e66690f3b01de23a0c4 1398
-file fef101b48aad82327e034d3760459659e22dd18540102608a6f314766474843f 2741 README.txt
+part 285ef67230b7a00178622f0ad96dcbec5b4864db60a6011d3bad0858144c38c2 1440
+file bfb95b3059f94ff0035b81ecfd127c9f698c3ff0797a062a200faafc1277a9b9 2847 README.txt
 part 863d406b43c6eebb48bcc45198dd0674348ae83b6fa524ee61d3d391a1f974d3 750785
 file e3e6127636db37e7545e74574db2aadd63dd3a7dd88a160d193326a11fc387a5 1838080 SDL3.dll
-part 0fe42f5ff78a5f10f34f6feb4f7caccc555cca8ed04589a1a0163d3719d2ee2f 77322328
+part fcd386b393927a90187f3e94ea48800381671fb5009d888502216d1459959df6 76324199
 pieces 19
-file d0e2a5188921d46eaadd2c9dc6898103a5c8c7a2d8cfcf7d0027d1accff2106a 221867008 WingVIn.exe
-part c5bd1857abfc32c3d25ddb516f89501951a2b4c813d90593756bfcd8d2b299ad 13131584
-pieces 4
-file f0f5995717e6eef13396fdae3cee39ed4e35e5f44fa93405a8b5dac5cb1cad40 808448 built-in/mods/cheat-menu/cheat_menu.dll
+file cef057b4a30f2c4a9b769c364b71153e57dd15e6376a05d194ac81d2b44dba5d 218532864 WingVIn.exe
+part e751988959972139e1bc382474ce5d676e72dcb63e91d0453cc0c8b883b72783 24823931
+pieces 6
+file 513f19cae47a04863e0f03aaa0fd93f92dd4a0044816e7d59ab835c07eab1958 808448 built-in/mods/cheat-menu/cheat_menu.dll
 file 4fb8c69b506467320395b06dccec18b1c55c111573844ef24863666bab2965fe 747 built-in/mods/cheat-menu/icon.svg
 file de4f2c934e1dbb9a147163b1fab374818243aa72fd5a97ec8efb7bbc0d17833a 227 built-in/mods/cheat-menu/mod.toml
 file f8c968653a07badf0f4a338bd77249fcf8fe9fd833f74354ed596985f2ec5abb 55231 built-in/mods/lobo-claus/icon.png
-file 5f942b58ab41799a9f3b324a0069766da5739fe39ec1d53172ca4051856b9622 1974272 built-in/mods/lobo-claus/lobo_claus.dll
+file d8a819a12c501e16c9adb77195c32ab6506700e14cafb7a12b12ff3d93238e57 1974272 built-in/mods/lobo-claus/lobo_claus.dll
 file 7be3cd111959b14f8e8b4124fae6a1dda902979b02a96b9cba57da745731c504 123 built-in/mods/lobo-claus/mod.toml
 file 222f03c92cf1a26b8f73707df0a2aaac460c4bd0351634d6373e38fbdbe3417a 479 built-in/mods/radio-volume/icon.svg
 file 8923e567f7a87ba39348391f10c4e17eb5d14d980dc25c5fdd8b4c2f8f2d616e 231 built-in/mods/radio-volume/mod.toml
-file 2697b7641c281b94a7801b7e876c30a6afcffba8881bb55de9118435f92df38f 128000 built-in/mods/radio-volume/radio_volume.dll
+file 07b738467d5a76994af269f778b3ce71d26d5e3cc75341b7b06e1a7695c29dac 128000 built-in/mods/radio-volume/radio_volume.dll
 file da8291ac4d88172fba12e47859c7c599a5cb6086877e86b55ad5c2b98ea199e5 558 built-in/mods/spotify-radio/icon.svg
 file c8ccaae261755a67f4b5a927b9e14671cbf84f631cde9581b5976e19642b83bc 83 built-in/mods/spotify-radio/mod.toml
-file 42addfd99b89887861b60f345e38cea4999d1d8a830d49b6edd475528c42d840 396288 built-in/mods/spotify-radio/spotify-radio.dll
+file e61c38af3fe20828569a48ee4c72ee284d1811c78614d8a549a7b3918ce8d3e7 396288 built-in/mods/spotify-radio/spotify-radio.dll
 file 1e3edc1f0eeddea96fd96e8fdbc4b2e6d9b4693111040fcf1ab56fc2bcce9ce9 530 built-in/mods/villain-wear/icon.svg
 file 3192ac943d5a501b5ff5e38598f81a6f3211fd78f218b766b444474086bf2fb6 200 built-in/mods/villain-wear/mod.toml
 file 164a9d798225a2d8d481968d08c3c45523ba4765d597f6baf44a94244ad5c3c3 1547 built-in/mods/villain-wear/release-render.txt
@@ -204,11 +204,337 @@ file 6fcbe406d64a949039abb13b956a97baaf1eb49a1e2a99d2bddb7cfe1420f152 30640 buil
 file fc73e1388fcc2a9171d26c1767612d54da44b4fca33a845d77a6c0e3efe017c5 18160 built-in/mods/villain-wear/villain-wear-furcopies/shoesnovelty_fx1_003_low_fh_full_s1_l2.zsm
 file 56ec89bce178e2b9af5385b3c4c313113eb83cde24fb13dddf5836d57d7da91c 37555 built-in/mods/villain-wear/villain-wear-furcopies/sources.tsv
 file 62d12a8b89fe5199c4e54940e6d8e2764ede0a4526ac1235f51eedf693a6d69b 15331 built-in/mods/villain-wear/villain-wear-furcopies/strands.tsv
+file a821e946904fdbbc23081d1bdc3f2bc3fe3257e29193de7e024be3116ff6dea3 5568 built-in/mods/villain-wear/villain-wear-meshpatch-fur/00c0f23279ed1693-fr1.bin
+file 591a7b0f7efd02d420908a773607bdef63705f86ad730df243a4b78d4ed70dc9 1072 built-in/mods/villain-wear/villain-wear-meshpatch-fur/018a78aa7fc63148-fr1.73a62cb1.mix.bin
+file bc053ccfc17112a6bdcad1e7a5493bc9c99e96ab49bce48ce972dcc45068eb2d 4288 built-in/mods/villain-wear/villain-wear-meshpatch-fur/018a78aa7fc63148-fr1.bin
+file 1fa6f700d4c574738b3d1568a9cfe7832aedb3379eb6cbead201cec120ece848 1072 built-in/mods/villain-wear/villain-wear-meshpatch-fur/018a78aa7fc63148-fr1.mix.bin
+file 06a39ae35a5d4aa07f03cc1c4fda4f42877ab1f1bbe513c34fce5ec8e48174aa 37976 built-in/mods/villain-wear/villain-wear-meshpatch-fur/02ea048c6778bde9-fr1.bin
+file cc2951e2b397d389a753763ac17805a0d1af8fd01f71c34d418efe4e38583ffa 37944 built-in/mods/villain-wear/villain-wear-meshpatch-fur/02ea048c6778bde9-fr1.box.bin
+file e84e0f2dfdd707c1210df4ad4990498105e5d1afbcfd5e44c7b8c8dd52a2bed7 3432 built-in/mods/villain-wear/villain-wear-meshpatch-fur/030f760972fa2604-fr1.bin
+file 6fd7d259923dfa5956632f0b9c4b0371a64045f5a36d7d1cb497c8ab1f657d45 3400 built-in/mods/villain-wear/villain-wear-meshpatch-fur/030f760972fa2604-fr1.box.bin
+file 4231437054ba9e9b72d1617d9d03258c146c091e3cb9c114e0d62030045fa627 3280 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0397d19c2bd2268f-fr1.bin
+file 0b5c57740ce863c007855f7f449a811c27b2017c88cc65bf1dbefb611ff3b2fa 3248 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0397d19c2bd2268f-fr1.box.bin
+file 61a4e1dcc721f90fcb1a98112884799972ec51ab48fe480cc5d13fbc590b4d0c 5472 built-in/mods/villain-wear/villain-wear-meshpatch-fur/04d21eb22fd9ae03-fr1.bin
+file f54f7852fa56c26e9a848ba282c4305dcb257c87407c6a5dcb5e85766887f85e 37936 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0536ebe7c5c669ad-fr1.bin
+file 6ad71be0bfb744686cb8a65c7fd8a65ce9b98ee318bbab7d5f6b509bb28c7333 37904 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0536ebe7c5c669ad-fr1.box.bin
+file 8b15058ee6e8616df62676a88161f06fb84753dc7ad7dd593e0088f63fea771e 25536 built-in/mods/villain-wear/villain-wear-meshpatch-fur/07b8d37a297bc02b-fr1.bin
+file 903a9a3672f5cf713e8fd27549ef652d872f0be903a3a32dd503378eac0fed4c 13248 built-in/mods/villain-wear/villain-wear-meshpatch-fur/08d1560c2946ab31-fr1.bin
+file 6f3dfff088dc90491b0ba2f13add77b3b171d3e580e9c5fad1b3e30f1ffabeb9 15392 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0a1bb99b51244207-fr1.bin
+file f9e2c0a85343e790a737c945e0bd4d10de9e9c67af31b0ad3554199f3ba98b6b 3848 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0a1bb99b51244207-fr1.mix.bin
+file e5cbe3a881188b46c84856eaca32a119f6eb1e26c6b9a469518929fce4ff4f02 19648 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0a3086d75e49e4eb-fr1.bin
+file 4374cb834d5293fee3682981ad8ca1dbe19399d0c70b34bed76b957a90adf8fd 19616 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0a3086d75e49e4eb-fr1.box.bin
+file c25482fdc7462539d95400c8c3706cc6853ba4d80a2859bef3b181d075a433ba 14064 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0beea8ca9da4a79e-fr1.bin
+file 72a32f89562d6913b6452599e6bf92dab6a19e868016a50adf93fb066ddec9fd 14032 built-in/mods/villain-wear/villain-wear-meshpatch-fur/0beea8ca9da4a79e-fr1.box.bin
+file d889b1c338ceac8a5a82a21a88a1db64473956699c8fedcb3611983457898544 13120 built-in/mods/villain-wear/villain-wear-meshpatch-fur/115db94a64d67238-fr1.bin
+file 1f2ed75eb2bf528d74b93e5c5714f6ac6e5bf7018fd35d224dd5bc4b33cc147a 17264 built-in/mods/villain-wear/villain-wear-meshpatch-fur/139d9dca95d1e11f-fr1.bin
+file 1134ca76fbd24c966f9ad78b4a588e02e416bef34e6477662982010c9e55f3fb 1440 built-in/mods/villain-wear/villain-wear-meshpatch-fur/150e58b7333a3141-fr1.bin
+file 0c283bbb435f7dac4ab1a798d240c7993acfc447a77f859077c563fcb3ddd5fc 2984 built-in/mods/villain-wear/villain-wear-meshpatch-fur/15d1a14d3666f035-fr1.73a62cb1.mix.bin
+file f0f9c51c1999cd3cbf1dbb40f9ed2e6f1ec785c0b336ee278aabb7e376d0d480 11936 built-in/mods/villain-wear/villain-wear-meshpatch-fur/15d1a14d3666f035-fr1.bin
+file 0637baec3297242720fe94c8672e1b58b2a8782adb23d8e38adc79b3dd5b0576 2984 built-in/mods/villain-wear/villain-wear-meshpatch-fur/15d1a14d3666f035-fr1.mix.bin
+file 9b40ee5c759a9a1c86f8540bc3ccaf180328d821f50413f16240ae1859986fb4 14312 built-in/mods/villain-wear/villain-wear-meshpatch-fur/16c6c01360342e7a-fr1.bin
+file e895819b96ecf46e3b45bea73f265765cf08be290e37fb3c93bd42c052638bf0 14280 built-in/mods/villain-wear/villain-wear-meshpatch-fur/16c6c01360342e7a-fr1.box.bin
+file 00699fb21d2ce2a5571aef76c2ceb33fa9c39cac308b7bedd39ad3295c858d33 11392 built-in/mods/villain-wear/villain-wear-meshpatch-fur/17e2e02c67b69c9d-fr1.bin
+file f76222c3013b73184983f305d69ccaeb64e0325968fabf3023b8d0f4615be62c 8960 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1aad3185a14f8087-fr1.bin
+file 794d8250ac0de52afdfb2e5684b321073bdd4aa2aa59a12a6915a2059e43df86 8928 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1aad3185a14f8087-fr1.box.bin
+file 015bc4c9ff75dbdfed4f10bbad09eb25c91a766fba4d7b4c5e2d8690de97a505 6192 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1b7b19587098c1ff-fr1.bin
+file f5b166072381a0c71fa04c7724e0d156fd33ca642f3c185b5bc5bf374b0eed85 4204 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1b7e5be6a15683a0-fr1.73a62cb1.mix.bin
+file c52c6684140560f00e068ed788933a8cb03917fe6862c6c069dd64a2630a27f2 42040 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1b7e5be6a15683a0-fr1.bin
+file e3c9c658a4377a9a8b5cbf929124a98e8157b88b7971ad90d0e6434a4981d9c4 4204 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1b7e5be6a15683a0-fr1.mix.bin
+file 0ebdcb1b5e0f6c51b4378c8ec0b06384fbfcd6e348e770a550f9b995eaf02b2a 28560 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1bc15a944b88ff57-fr1.bin
+file 877f41045693da3e05fca0fdd44309d9b68d7839c5d4b94dbf21c5c3770e6dda 20024 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1db1871c16d9c363-fr1.bin
+file 45d5fd62bc9b995869d803f3642d1f8a9b9b90310ba232fdc6f8fea4d42877f4 19992 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1db1871c16d9c363-fr1.box.bin
+file a2ee770228d4cceb587d3f667ea088da86db3225670fc0963ca1902858820502 14520 built-in/mods/villain-wear/villain-wear-meshpatch-fur/1e48d67eb9e746eb-fr1.bin
+file d58a31c4b1d891e6d3fffb405fd1a77e02a30706aebcae192e3b46b13d1f20c6 33432 built-in/mods/villain-wear/villain-wear-meshpatch-fur/20255cde2ecea55b-fr1.bin
+file a95fd9124df195d5e0a07d6b1ebb708be608a92c946b326f54afab79c2b2d55c 33400 built-in/mods/villain-wear/villain-wear-meshpatch-fur/20255cde2ecea55b-fr1.box.bin
+file 6e2e55096f9427657b31ff7f5b3309946df3eb60341efd0de0dc065f5e6dfbc5 15672 built-in/mods/villain-wear/villain-wear-meshpatch-fur/20ddceb00c42af94-fr1.bin
+file 8f7c2cec0747b4cfa2871f4f3bcae2107fd6ae68d3511c60a11c4e3207dc51e9 2736 built-in/mods/villain-wear/villain-wear-meshpatch-fur/21785b92570499c1-fr1.bin
+file 5e28dc28ad10716c3f96797f2d18599385358ff96d1855389913b7d50183b22e 17568 built-in/mods/villain-wear/villain-wear-meshpatch-fur/26e749018d1808a3-fr1.bin
+file 5cc19288fe7cca9ba384470c08cb192728c6cf79a37776d804cea0b78d92efc2 11544 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2a0a7b1a146ee1a9-fr1.bin
+file 3e7e235e48405d8da5a7fd3e76ea27b21f1f14d7457a9447e5c2bbf387a65078 1924 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2a0a7b1a146ee1a9-fr1.mix.bin
+file 2ec26c24e5dfe82ac11ac1025167c79b617e040fcaae0107ecfb7e47fb3ae1c4 11760 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2a6aa2bce9d8d296-fr1.bin
+file 59c3f06513ee0e7d7a25e19b381134aa1355b8861f80cbebf7c6abac118034ba 43776 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2aace678ab3bb3a7-fr1.bin
+file 44cba8f7b701e80f65cad5824cc3cbe04320e9851bfa06ff207194f408496caf 4960 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2ba0970d75184319-fr1.bin
+file 41889481c8e3dbf938045fdc882e5d5ba3208c32c30109b8031ba3eb195b181e 4928 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2ba0970d75184319-fr1.box.bin
+file e100fb425fe8d67789d45ed47b17879c53d9c7be324c51184204968e008c9f3c 12888 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2dbdf56229dab42b-fr1.bin
+file 05870bea496548dc2b3af4b46af9eeb3d5239ef62f5ed0245fc90369d930e548 12856 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2dbdf56229dab42b-fr1.box.bin
+file 7e312c67d6d07b9c1b152bcacdd1f96a2013deaf846eada7da443b7ccfd864e9 28152 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2e80c8b682e5390d-fr1.bin
+file e1a992444646aa136dab96654ca2f40e98c732024b074ce1b91cbadb35a2f358 25208 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2ef55a2730b7a1d7-fr1.bin
+file ed7acd450c83867cdfb0c67cd765d94ce68d11bece04ce5a5694c765f0801cba 25176 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2ef55a2730b7a1d7-fr1.box.bin
+file a0e456edf5df6d92ba848047e2d79bd1219f04b9ff2b09158c4db9bbd4876f73 4512 built-in/mods/villain-wear/villain-wear-meshpatch-fur/2fd1567b77030c0c-fr1.bin
+file fd391fe4ee52352b7022b3f9a5d9324882c75f5eb9dfce9108913bbc9fc0f595 25272 built-in/mods/villain-wear/villain-wear-meshpatch-fur/3230a731a8f305ea-fr1.bin
+file 5f226eff1bda66216cb4b3f0cd391f3ecf9f3f1fb9cb2061d1f6e872de941e3d 25240 built-in/mods/villain-wear/villain-wear-meshpatch-fur/3230a731a8f305ea-fr1.box.bin
+file 45d861a9cb0794435d516d038f6e3d4d6137401690296efa0ec30314b6eec578 1836 built-in/mods/villain-wear/villain-wear-meshpatch-fur/36374778375a71ec-fr1.73a62cb1.mix.bin
+file 025430f342b3c69c1f3d26ad42f005c94e15e009043fb53a0fc90291b00fcc90 7344 built-in/mods/villain-wear/villain-wear-meshpatch-fur/36374778375a71ec-fr1.bin
+file 81a7c59d839b0b60b3e631afc79de0fded9ded2c338204c2022029c0be553238 1836 built-in/mods/villain-wear/villain-wear-meshpatch-fur/36374778375a71ec-fr1.mix.bin
+file f64675f96b6921938f2d8f9d55f432720df6b762e810b065f9d4a3c0a092c617 1268 built-in/mods/villain-wear/villain-wear-meshpatch-fur/37a3205ee7be878e-fr1.73a62cb1.mix.bin
+file 9f04442e7d417341daf828196374951dd8ef262f774dd4cb4f0e3587bb346d2f 12680 built-in/mods/villain-wear/villain-wear-meshpatch-fur/37a3205ee7be878e-fr1.bin
+file 0b53b59c97e17666bacdff588f5ca36bd7fd1dd21ea1afe89f69f9d47045c9d5 1268 built-in/mods/villain-wear/villain-wear-meshpatch-fur/37a3205ee7be878e-fr1.mix.bin
+file dd76e9c533b25d983c959cdb45434cb1f3c4cd0a5b7bb1f89d0698dbdc084b93 20608 built-in/mods/villain-wear/villain-wear-meshpatch-fur/39d5a48982bcaad4-fr1.bin
+file ec33ebbfb36b67e29451b8c8a3a52af1ac213c14b62b7fb69f4545cc01a52726 11936 built-in/mods/villain-wear/villain-wear-meshpatch-fur/3a3a80d27fc0356b-fr1.bin
+file 16a3947265b7ec0f8c538c94e4f5b4427d468e9d0314967115646c88365e0736 6288 built-in/mods/villain-wear/villain-wear-meshpatch-fur/3b1ec72bc79a5638-fr1.bin
+file 0d6357cb15ab4a411a9274d60caa6ca7ffd5977e0f8010e9bf7061cd3e187945 40608 built-in/mods/villain-wear/villain-wear-meshpatch-fur/40eafe317b0279f8-fr1.bin
+file 1bd6126452489862e113da801d040e83f05b5ba812f124f3e0c0ffb05437e343 40576 built-in/mods/villain-wear/villain-wear-meshpatch-fur/40eafe317b0279f8-fr1.box.bin
+file ff7afd4f03121097fabf55d2b402d5c0b3a300d2d809afcb01e6ec4be39c6ff0 32496 built-in/mods/villain-wear/villain-wear-meshpatch-fur/41e7a62094c8d8ad-fr1.bin
+file 5cd246c5bdde90dd0e2623499b2e63077e7ee99ae08398fe6b4621cb294e9a78 22272 built-in/mods/villain-wear/villain-wear-meshpatch-fur/43cd6886f1346dfd-fr1.bin
+file b07369b6ef6b1fd8dfffcccc6f90e2b923322eec82b522d3b1ef6860e7d646b9 2328 built-in/mods/villain-wear/villain-wear-meshpatch-fur/4449e2dc0c044dcf-fr1.bin
+file d46cbbbd15eb1361e2e364f9387d7a345120a045f7fd5d34c9cd6cb4e188cfc6 9000 built-in/mods/villain-wear/villain-wear-meshpatch-fur/44d1760cb82e932e-fr1.bin
+file cb0f6d54ee8fdc33f20f56a8681437873a969fcbd5844a17447dc5346019f748 8968 built-in/mods/villain-wear/villain-wear-meshpatch-fur/44d1760cb82e932e-fr1.box.bin
+file fcb11f14afc66ccdec208d9469a14fd839ed262914b325193f89ae31a8e7e748 29752 built-in/mods/villain-wear/villain-wear-meshpatch-fur/46536ee7ff8bdc38-fr1.bin
+file 0fd4a431e7a7d49230d3268deb858d64184bbce8b7eca0616e6ff2195b94aa36 29720 built-in/mods/villain-wear/villain-wear-meshpatch-fur/46536ee7ff8bdc38-fr1.box.bin
+file 9c4bea3f6fce304a08eb5fc0126531fe74482b7f67074941f9e9e89e7e09df40 5552 built-in/mods/villain-wear/villain-wear-meshpatch-fur/47a19bfeeef6e290-fr1.bin
+file 59a076b0c547099214c8b8a0271f57f0260c406cfbee2ea91a1a675e0f880107 5520 built-in/mods/villain-wear/villain-wear-meshpatch-fur/47a19bfeeef6e290-fr1.box.bin
+file 7615194ae4b3a6af6eb47e929adc307a0d2d2e9798cdc1d53ec0237d6ae9718a 17280 built-in/mods/villain-wear/villain-wear-meshpatch-fur/4822c554c54f9568-fr1.bin
+file c43aa6e16a97be17bf04b63ece1f21a6cf0e0ffda0a7d4421a51a47a01e1f777 4288 built-in/mods/villain-wear/villain-wear-meshpatch-fur/487092c5dbc5de92-fr1.bin
+file 60d2a2eda6d3c3ff6039f756a0685c2804c0821d8d178c35cf04983f149d4403 4256 built-in/mods/villain-wear/villain-wear-meshpatch-fur/487092c5dbc5de92-fr1.box.bin
+file a52a69ac2f04930e47cf87237876c9b04763c9daf9ed70f825656eca1b43d790 33432 built-in/mods/villain-wear/villain-wear-meshpatch-fur/4d481e042ed4f3c8-fr1.bin
+file 179e61c4ac1f17ff1ebb7dec6c439fe0312589632721ed8d630a032e37418591 33400 built-in/mods/villain-wear/villain-wear-meshpatch-fur/4d481e042ed4f3c8-fr1.box.bin
+file 0112bd3b4c0255463897df4615ddd75acad9f34058c735a43475221835e8b5c0 27216 built-in/mods/villain-wear/villain-wear-meshpatch-fur/4ea88d2aca6ca2c8-fr1.bin
+file ec74700544feb7963ede90bf5ec4ce776a8b489ba7ce4c8c9a4d4b8065ec89db 4536 built-in/mods/villain-wear/villain-wear-meshpatch-fur/4ea88d2aca6ca2c8-fr1.mix.bin
+file b6d8b47c091b2c6b6dcaf15316b174710c319f9985b1507aa1f6bc0c5fa798f0 6096 built-in/mods/villain-wear/villain-wear-meshpatch-fur/50bdd2eb7ef66f75-fr1.bin
+file 7a29047285b52684ddc8e9abb702a0052051acb9fb31c77a19adaa6b8fc90ba4 9088 built-in/mods/villain-wear/villain-wear-meshpatch-fur/5151d4e78144324e-fr1.bin
+file d3e361226d36a22afd6b0c9369db6b24355ce1ccd0f9e7dcfb8febbf03d199a0 26568 built-in/mods/villain-wear/villain-wear-meshpatch-fur/5175acc2a085742d-fr1.bin
+file aff404a6f47f32d10448e26862c25cc11e6aabe03dd6014fd205bb11eee8120d 18048 built-in/mods/villain-wear/villain-wear-meshpatch-fur/54dd2185612ebacd-fr1.bin
+file 8e2a93b86943ecd08dad7765cda9c4f2f112018b737ed194b6378c9c4757e99d 6496 built-in/mods/villain-wear/villain-wear-meshpatch-fur/62263381186e7116-fr1.bin
+file 2a28fcae5b95095a35c7b7673fd0bd8d316862f4d85b8aa01dbd23492d991f8e 3248 built-in/mods/villain-wear/villain-wear-meshpatch-fur/639c2808b2bb0fd0-fr1.bin
+file b3933ab9f8d1806dd72e853dc92dbd38466070240c2e070b8fc421d7178dd7e2 2304 built-in/mods/villain-wear/villain-wear-meshpatch-fur/63c001762209771e-fr1.bin
+file c66d73f8941da1060f198c08e9d245134fe6686e1a7ef22470d113ff4f82becf 19488 built-in/mods/villain-wear/villain-wear-meshpatch-fur/6783393175a0bd1b-fr1.bin
+file 2352bd9869a0edf6674d44853d6dfa00acd41944fe171e5861553883802663ea 6080 built-in/mods/villain-wear/villain-wear-meshpatch-fur/689e9d502afa714b-fr1.bin
+file 9d49ea5a7d9cf60044360dfb77c179037fe415cb51c5bc91908e95f16c3bca11 1520 built-in/mods/villain-wear/villain-wear-meshpatch-fur/689e9d502afa714b-fr1.mix.bin
+file 3ea128b57ea8e7d6c3cb9a8cbaf7a8d93aff3a000fb1866f001f543120692542 5040 built-in/mods/villain-wear/villain-wear-meshpatch-fur/6a309288d3bcdee2-fr1.bin
+file c99a09f6dcd8f092418d756e9c3db5c2eb63762d1958ff4d1047120bcd5c689f 7384 built-in/mods/villain-wear/villain-wear-meshpatch-fur/6a327faeacdfe4cf-fr1.bin
+file 88e46632dfd787f0e2153a6c24908ce65fe2e4157447bd95be3db1421d45e19d 7352 built-in/mods/villain-wear/villain-wear-meshpatch-fur/6a327faeacdfe4cf-fr1.box.bin
+file 1c3cdd333f55485da0c2502d61f626f08e647e10bc93c11b95d1313fba667b00 8880 built-in/mods/villain-wear/villain-wear-meshpatch-fur/6a6a1b12f06629e1-fr1.bin
+file 5cc565e9d5402e9a221d9598194317e6750e2fdbf45b35ce2378dee13af1fc8d 6864 built-in/mods/villain-wear/villain-wear-meshpatch-fur/6c211d03e3fd2a72-fr1.bin
+file 224c79fabf061d4380199ea59063f4a048cb5f4c0b4cbc876dc6b37a4969897c 6360 built-in/mods/villain-wear/villain-wear-meshpatch-fur/6d3491d28f81ca31-fr1.bin
+file 10dfe2daa052c7cf5a594879a1f107ad5d87d603f9d4b11642efa8cdb0d968cb 10720 built-in/mods/villain-wear/villain-wear-meshpatch-fur/6d4228ef587cb7c1-fr1.bin
+file 2fd4bf5ba5d5b84fbbcf2c85d2c9d7d5c8452481173377061f14206df3563888 15288 built-in/mods/villain-wear/villain-wear-meshpatch-fur/70bc47e8cf13138d-fr1.bin
+file 01017f2578a442f7d68f5a7cd1e7574779a889255d77ad182da080afe81dc918 4032 built-in/mods/villain-wear/villain-wear-meshpatch-fur/72e3d136d4774bc5-fr1.bin
+file 1b2facc7e7c19ec85d91b6299f3ceaaf725f7f1b770956d4737fd28d0fc9cf2e 17184 built-in/mods/villain-wear/villain-wear-meshpatch-fur/72ea90f418cebfa2-fr1.bin
+file 1f3e078b7fd2f4cc6294b6108cdda2cc6419050f03870d01361a98fd3028471f 24024 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7508a34b0fc706cb-fr1.bin
+file ac19f38458aa28260efda86d08536a6f7b8cbb854d817cc3a3385ef6fa72e868 36744 built-in/mods/villain-wear/villain-wear-meshpatch-fur/76835211647fc837-fr1.bin
+file 52e2401a255ca1bb985440f4a5026ec7a8d14f4ce7211fcc22f4e36d27f82b03 36712 built-in/mods/villain-wear/villain-wear-meshpatch-fur/76835211647fc837-fr1.box.bin
+file b234f4e1eb211dea9d0f0656a222db6fd0987114932321cb5df6aaaae6cddc24 1120 built-in/mods/villain-wear/villain-wear-meshpatch-fur/78a419bb492c6001-fr1.bin
+file 371d0195b751e0b9e0eda568e37b08801dfb539a1c1bd529b7e63cf280b2157e 1072 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7a61502830ecb5be-fr1.73a62cb1.mix.bin
+file d44a06ca572b63a9c13ecb0b879c09f4a3089b21c7fbca57260ad376f54d3361 4288 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7a61502830ecb5be-fr1.bin
+file a97311ad927324e74f43d9a65db4141e71fb199aa4149014af7e670a442683af 1072 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7a61502830ecb5be-fr1.mix.bin
+file b10e0ab05d881cd33b10d1b36a46138fe752983f69429822ace6f0b51817f68c 3456 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7b2484f4a7ec2526-fr1.bin
+file e4d5e2886ebade66b061e69824ff63ba1a63ca599651ae895babe1eb549d839e 12992 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7bb0ad6a95048095-fr1.bin
+file d73e87eda20522b1b5ff06157770a86af071b8e36ddb80473d110ad781ed5700 12960 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7bb0ad6a95048095-fr1.box.bin
+file bfc395e58ac9c3352a9155345cb23bc48a0a5b58d53b5a6a2b259c418a975420 17808 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7caf4b11f7934ec1-fr1.bin
+file 5a1c78c4f6d03cbfe19b1563f597b50177aac7fc5968c33b2beb726ff0bee944 2968 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7caf4b11f7934ec1-fr1.mix.bin
+file 1a6c48de297bded999b07eda0627b973d94f9ca7d906997dfb93c353b8bc23fa 2980 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7f14ca68bc6d39ef-fr1.73a62cb1.mix.bin
+file d41bbdc1067f9c7d1ce1d1f3514bf064da51daa73ec962c8e7dfabb11134f14a 11920 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7f14ca68bc6d39ef-fr1.bin
+file c159924e014a05f61903e1d12439c775df37e0bbdb4f5e6cab4c74c7b144c315 2980 built-in/mods/villain-wear/villain-wear-meshpatch-fur/7f14ca68bc6d39ef-fr1.mix.bin
+file 0f32760a9c2e1e07ba27f57a5fa478633fb4cb1b7cd3edfdec3bf52d72ecf250 7168 built-in/mods/villain-wear/villain-wear-meshpatch-fur/838ee5ce9448cbcc-fr1.bin
+file 9696b74f36f50589a00f1fc12e3296de4bdd51bc1d722843f673fa52449b6af8 2172 built-in/mods/villain-wear/villain-wear-meshpatch-fur/84242261ac63d53e-fr1.73a62cb1.mix.bin
+file 3b8c905275923c9f2bc557b36aa8ac77608859b27b6ba1ae439f77dc4d095e7a 21720 built-in/mods/villain-wear/villain-wear-meshpatch-fur/84242261ac63d53e-fr1.bin
+file a541ffee1997997abda486d3405a15a1d7e98837473e5969bf05cfd708dbbad9 2172 built-in/mods/villain-wear/villain-wear-meshpatch-fur/84242261ac63d53e-fr1.mix.bin
+file 876fe3f356f50358a76d5eb4b6eb1799f4d11e5822eb3da0138f4346cd37a00a 944 built-in/mods/villain-wear/villain-wear-meshpatch-fur/8549e28279456392-fr1.bin
+file eaa39a191581f51e2bbae46e6a019a779fc03525ee68bcb1ea32f55eb5446221 912 built-in/mods/villain-wear/villain-wear-meshpatch-fur/8549e28279456392-fr1.box.bin
+file 9d1493dc7f7833abc20a5025b97a454b05f56737fc40aac108ae6bce02602451 10384 built-in/mods/villain-wear/villain-wear-meshpatch-fur/896a60e14a4b4631-fr1.bin
+file f0d1c83f063139fbbd888b2c730d4ecf47bfdeb68deab8f96579cbe864a38d0d 5936 built-in/mods/villain-wear/villain-wear-meshpatch-fur/8d38c1929e7b122d-fr1.bin
+file 24a6f08f5ffe7f2019a5cba84c5800aa358fc124a41b9ce391a8f4f93968445b 9408 built-in/mods/villain-wear/villain-wear-meshpatch-fur/8d5a7f8aaed8c81b-fr1.bin
+file d13a5650747076d0eb2d5481f4603b3a65e8d4d281974dd892841f386228ef82 2384 built-in/mods/villain-wear/villain-wear-meshpatch-fur/8db734ca824c7552-fr1.bin
+file d263dfc0aeac46d331ecfb558b77fd5b96b10fdec12b9a24dbc8a741af87fbdf 6496 built-in/mods/villain-wear/villain-wear-meshpatch-fur/8edf6bd50d1a11b9-fr1.bin
+file 25e2d6638ebc56d96681ffa053ce5054106a7bb50062076619c0614d7e0ac43a 2328 built-in/mods/villain-wear/villain-wear-meshpatch-fur/93f1a14cfa3f8d28-fr1.bin
+file 002b107ac4a19769efd124cecac92a56eb01de5ffbb37982d0501f0210c01435 2296 built-in/mods/villain-wear/villain-wear-meshpatch-fur/93f1a14cfa3f8d28-fr1.box.bin
+file db2557b24077c94462749f098abe92b40aa6d96799c8083c5b6bd8d50fde3dce 34752 built-in/mods/villain-wear/villain-wear-meshpatch-fur/97cafe65027356d5-fr1.bin
+file 3f437e489c0cb2b23118896e814b3fbd49b84ffd82b1909e2a4931c312698c22 9600 built-in/mods/villain-wear/villain-wear-meshpatch-fur/9be3aa486781713c-fr1.bin
+file 40a202497f5d9b1deb2784c0b32b650f70c7beaa2cb05413980113247a1a5a69 11080 built-in/mods/villain-wear/villain-wear-meshpatch-fur/9d803c5e92203f46-fr1.bin
+file 8762625453dce30aa2dc12ea694de71bfcca7ffb1bdb422d1f7e5385dcc267f1 11048 built-in/mods/villain-wear/villain-wear-meshpatch-fur/9d803c5e92203f46-fr1.box.bin
+file 63c0cc351186d076faf326d4d332a4bc418a5bbbe4bf789ff9740c63775b6da8 1820 built-in/mods/villain-wear/villain-wear-meshpatch-fur/9fbd5111b3b9cded-fr1.73a62cb1.mix.bin
+file a2601ee4ebbf28686e117debaf38716772541245bc967d2c1bdf4490c81d3428 7280 built-in/mods/villain-wear/villain-wear-meshpatch-fur/9fbd5111b3b9cded-fr1.bin
+file 2948c95ca83cbb69c6d1ea92cabb85bd6356157ee0f57a7ffa8dc1b8f725dc7b 1820 built-in/mods/villain-wear/villain-wear-meshpatch-fur/9fbd5111b3b9cded-fr1.mix.bin
+file 23be4cd6a9f9305e1a3ee8e201d4264b73622279d666dd5f54a72efce9820089 6936 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a119d7aa55c521b8-fr1.bin
+file 2bff041e2a74b5e9aa59f83ac6becd9fde1e193b90156626959cc1390dc552a5 16944 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a3097f1726d026f3-fr1.bin
+file 104431b59ab63c4c49cb06e0e2c2bb4cd57295819fcb8707aa87dc01a88bd472 3648 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a71122d2d27c2efb-fr1.bin
+file 87d11ec4a3addad7d4174a948b1ab5c5ad2bb5d77ae69da4433866d5a4c8ea62 21120 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a8840160fb49a674-fr1.bin
+file cb9ac0b53710b816a5c7130388a510119f7be13d20d9d7fd2900c0353c9a3720 9456 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a903b0edd9789f53-fr1.bin
+file f5b984e7725ac6392ddfc4ef52f762a448ea6b22cc0bc1428d3cfb7c98e9c746 2364 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a903b0edd9789f53-fr1.mix.bin
+file 4c3948493927450fdc30f047bc69b2269f242c4b0c7533d2068e84143d1541e6 3504 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a964372b7620e574-fr1.bin
+file a936f389c0d5b20a4b419c735882c6512319155632e7ac9f4a55c4a97203fcd6 876 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a964372b7620e574-fr1.mix.bin
+file fece185e4fe5fe0009afca4a869a6381f1cd6811f40a37a394b9d60e35e70ba0 22160 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a99c2917118f3699-fr1.bin
+file a138fc4aeeeafe1abe8abeea7501011e374196a69d77d8bd74a6520bb5cfc320 22128 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a99c2917118f3699-fr1.box.bin
+file 27986d8042e75d28bfddb3df0c2683e51e5dc2f486988b5680f144b1d0e789ee 13024 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a9cc904a6bf4aeab-fr1.bin
+file 4055999e0c2a3ff8184926a72e1a9d5cec5eed22514fb16d6fce5852fe7dd322 12992 built-in/mods/villain-wear/villain-wear-meshpatch-fur/a9cc904a6bf4aeab-fr1.box.bin
+file 373914e1df5a0958877eaf48ad0ed00a8930afc329d810950e4196235f03b525 18152 built-in/mods/villain-wear/villain-wear-meshpatch-fur/abded857c066edc3-fr1.bin
+file 575bd9bc039da36fd7028b7572c20f1b9c12289e40ff49c7de2a1e285e59bd5c 18120 built-in/mods/villain-wear/villain-wear-meshpatch-fur/abded857c066edc3-fr1.box.bin
+file 74b1c804b6ed0c25e3525999a58dae5bba96cf67ae76df9bfd3a5f0ce374db24 12704 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ad0266f42d89634a-fr1.bin
+file 4a7852905915712e3c63cb7d9b177a4698d8ec9fc44d80757fbc98c69b8ba65d 7424 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ad54441c1e283f8e-fr1.bin
+file 34ab38aab8d3ed535c4aeb19935f4165f9761150b6609bd17a6b3f8ba8616706 7392 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ad54441c1e283f8e-fr1.box.bin
+file 5278f21e3807c8550e196fd3b607789d38f2e5a50d4097ae0a9671f861402971 6624 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ad80c7f787be74b8-fr1.bin
+file f72187c075e4858e8660aa76501105bbb5bd64c77b6c6bf118a8a308f29a8d1a 13024 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b25f5157af195094-fr1.bin
+file 81dbf96aa353c13f429ea59465bae9fc6c15b597d956d7455a5f7cb7d6946c53 12992 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b25f5157af195094-fr1.box.bin
+file 0c86b1a2cdefc2c4d3892168a0263bfb1d62aac0d420f605544e28c32e8cef0b 3456 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b47ce08e92bc8240-fr1.bin
+file 845206cfaf4a5766484471c7fcc553d812e6945c63a28a83bb072c01627dfb21 10512 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b56f18a94aebff87-fr1.bin
+file 57ac4a5bc8992572e71b2d693dbe2a917c20123fda30abfcc56217ed64477bc9 11040 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b6d8762ca56a7cc9-fr1.bin
+file 5463e67db77006bc679874562a34cd317a17e2177b8e836d5a7879ad0440f1b5 13640 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b7f6fb1f57685e89-fr1.bin
+file 4be872a15e31b431ee1daa7a1da19ce241658d57c957b20d6f3f018a090f71ad 13608 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b7f6fb1f57685e89-fr1.box.bin
+file 2986cb806adec8ba618a689bc338f3b3928f598a66c8a2d3da4e1f719abc1b6b 4960 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b997c61c324f1bf9-fr1.73a62cb1.mix.bin
+file 277f6d60548a4ee283b67bcbb9a6b9cf9816cbe0b800f2354098e8ed21e7dd44 19840 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b997c61c324f1bf9-fr1.bin
+file 62aac0878e578453ed9284b734394b4a37ec7dd5ed76d28103b7ed8b6a890cd6 4960 built-in/mods/villain-wear/villain-wear-meshpatch-fur/b997c61c324f1bf9-fr1.mix.bin
+file 04d54a9be24c902663a2da36c2a2c7e46489181bd5f500c0f23be507a7f03a9a 14048 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ba0f5c4e7de6d1f2-fr1.bin
+file fc033ddd4370703acebab5d802505553e7f5971d4a0f0ce6439e1a8de36edc05 14016 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ba0f5c4e7de6d1f2-fr1.box.bin
+file 417bac6d8a0a1faa1cfcd72a646b59a3ca45bb2b47bdac244b831f774f314055 13120 built-in/mods/villain-wear/villain-wear-meshpatch-fur/bb038e6a551f216b-fr1.bin
+file d503d0d512d0829b7882a1005e5fcc9620e9a3e011ab4943d3fc90ad98680577 3912 built-in/mods/villain-wear/villain-wear-meshpatch-fur/bc178d29faec77b7-fr1.bin
+file 08d8f564c6d91522d49bb5a95e02302d7a5773ca32056074396ef65f08a1a9dc 1920 built-in/mods/villain-wear/villain-wear-meshpatch-fur/bf2e660c7210f25b-fr1.bin
+file bf9fc3d20bd4ff396ccda2cc409195a6396b65e674d24ac6ef0e30b303b53994 1248 built-in/mods/villain-wear/villain-wear-meshpatch-fur/bf78870d66f54f16-fr1.bin
+file 3d79874aec108a9ae518ea3a267e24924c4cdf03644b4aeb4ef9a01ea645b076 15952 built-in/mods/villain-wear/villain-wear-meshpatch-fur/c34ab3fb73646533-fr1.bin
+file de40398ecefd5ba8bedc0633bc8ef7c81964eb3c82f178edde17dbf856c0ab32 7200 built-in/mods/villain-wear/villain-wear-meshpatch-fur/c3d1070affc17c92-fr1.bin
+file ee4ebc8ef3868081777fe4849d4b39429b4eed8c2b5a8b56f861d9d3fa4ed072 2992 built-in/mods/villain-wear/villain-wear-meshpatch-fur/c3d69fe6b6063b46-fr1.bin
+file 398e47f3bb22ac1c614fe117e84f58dc3c0980f93c0b6478f33f672b090ca83b 2960 built-in/mods/villain-wear/villain-wear-meshpatch-fur/c3d69fe6b6063b46-fr1.box.bin
+file 0e5f48fb7286446bf37abd0b051cb712faa244d3744e19b76e18c793fcadbea4 1512 built-in/mods/villain-wear/villain-wear-meshpatch-fur/c819653146d65c74-fr1.bin
+file 525ca88ff05af50ab4792609ec1e84a9bfdeb6effa4e0f11e729b465f187dc23 7488 built-in/mods/villain-wear/villain-wear-meshpatch-fur/c8729b0cef087f11-fr1.bin
+file 069f2cbb07df5d8231bc16e1cf989a7e4fa2a458aa7b6c9b9a4103f2d02920f1 7456 built-in/mods/villain-wear/villain-wear-meshpatch-fur/c8729b0cef087f11-fr1.box.bin
+file dc7133adf1753255b452c33975967165fc43cd7dbc2c52001cddc4291e4c29f5 1104 built-in/mods/villain-wear/villain-wear-meshpatch-fur/cada55da16249c6c-fr1.bin
+file d617afc01781b45a69ab7ccdbc136bfb1edd846fd5def6e4b563516b22b2f193 3644 built-in/mods/villain-wear/villain-wear-meshpatch-fur/cc9f372aca8500c9-fr1.73a62cb1.mix.bin
+file add0dae18aa7ce14a9aba03063d5dda2d292a3406abb8ce204a07fb1829c5369 36440 built-in/mods/villain-wear/villain-wear-meshpatch-fur/cc9f372aca8500c9-fr1.bin
+file 3482f9f6532b2a56954c4a3cfbebb5635bf8522cbb980f82200b22d186ec452e 3644 built-in/mods/villain-wear/villain-wear-meshpatch-fur/cc9f372aca8500c9-fr1.mix.bin
+file 8771717e225a3d4f302fe3adef6ebc1f8f40bf5b5a00418ba485a0eaac1989b5 3072 built-in/mods/villain-wear/villain-wear-meshpatch-fur/cdcff88412398949-fr1.bin
+file 138d826ec1b7458277564ac74fa5781a151ffaed1c7dd9fb3897b9ef561a0b64 19888 built-in/mods/villain-wear/villain-wear-meshpatch-fur/cf2766716c4c0f41-fr1.bin
+file f751e04061404d38c4e930121b42a67efc50411f3c11f38dfd7f9c40aa79c0cd 12832 built-in/mods/villain-wear/villain-wear-meshpatch-fur/cfdf12192a785a32-fr1.bin
+file fc66ec4c4c79b08b725365a19a30ddc15a5abe4b8a3e9fb1e84793c4fdc01a74 12800 built-in/mods/villain-wear/villain-wear-meshpatch-fur/cfdf12192a785a32-fr1.box.bin
+file 641bce4d152f1546c7a6e6556911b8c863c917165113b091c91dbce231c94672 7128 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d0299f7a6c50e4ae-fr1.bin
+file 72cbee347b364a7e5e350732e169f272c32483e70ef89405f592229a27c04848 7096 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d0299f7a6c50e4ae-fr1.box.bin
+file f70ee5770180cabf6fc18e37eb22fc220213b39fd65571cb88eff5888becd248 2508 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d26a43425f998d71-fr1.73a62cb1.mix.bin
+file be87a75bf95b26625c2d56ecf11ca8d716d049ced915696fb9411be242d0daf7 25080 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d26a43425f998d71-fr1.bin
+file 4ebd08f26f6de46cfc42c471c66aade39962329eb25107e84948b6a909ab421a 2508 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d26a43425f998d71-fr1.mix.bin
+file 4682d53fc71dc86350b8283efa2432d348d99165a7296d44576152f250772ed0 4272 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d2833ad6af338e35-fr1.bin
+file 7a9b1b6c8f17792ac82f24e24fe7195684a56385b2dd41558ebb72321e8bb6d0 4240 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d2833ad6af338e35-fr1.box.bin
+file 20e8b9881bf3a62f0d6a0a4f8153f7462d75b8a361cf1b5ac468ba5a1dcae25d 20784 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d3f9690453a7825d-fr1.bin
+file 16123de7c807bd28df60198688d22dd3547347caab26cc15a5d5a22c637a686a 20752 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d3f9690453a7825d-fr1.box.bin
+file 8962bb6d6df13bf78ec52da540c8fa924cb0015544e39ca2b499e012d357c35a 7048 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d8296e4631a45782-fr1.bin
+file 1bfff44b30c04c66bcf2c7f03ac88de6692b1ba452c50192821311ed5add4531 7016 built-in/mods/villain-wear/villain-wear-meshpatch-fur/d8296e4631a45782-fr1.box.bin
+file cf6c8161a5cdee919bed6ffb95d76ea011f0128ac86c5284367738c964637af7 3840 built-in/mods/villain-wear/villain-wear-meshpatch-fur/daeb2cd1bd7381f8-fr1.bin
+file 35872630f955407db6893200219e501e778558ddd79987289b491555fae93e85 3808 built-in/mods/villain-wear/villain-wear-meshpatch-fur/daeb2cd1bd7381f8-fr1.box.bin
+file b01e8071c7675ec02f7aaa80dd9c80ed142cefa7ef4bb637f128f8f4f2b81a4e 10392 built-in/mods/villain-wear/villain-wear-meshpatch-fur/dcfb41f9b4efb12f-fr1.bin
+file 011ec12c67e6287194352dcb8412589720bb9c478998e6b57f08d5ff117e6094 10360 built-in/mods/villain-wear/villain-wear-meshpatch-fur/dcfb41f9b4efb12f-fr1.box.bin
+file adfb15168b15c3c2c856d343501136248397bd76633da0080a675e0b9e8140f7 33456 built-in/mods/villain-wear/villain-wear-meshpatch-fur/dd3d6d7347bb9555-fr1.bin
+file 375259852c2446a1e637c9cf206d3f2f765c4a508f733778d33124a050c53c33 5576 built-in/mods/villain-wear/villain-wear-meshpatch-fur/dd3d6d7347bb9555-fr1.mix.bin
+file 929a6766a506003ed8fb87f301b9dc7789b1b57a3cc5cbebaf462d5eff2f03d7 7512 built-in/mods/villain-wear/villain-wear-meshpatch-fur/de7af7b165766d85-fr1.bin
+file 6c973652a561f8cb4d8e0505e67e278b62833edb4895542581851ecc72e8de9c 7480 built-in/mods/villain-wear/villain-wear-meshpatch-fur/de7af7b165766d85-fr1.box.bin
+file 9a0e0f1bc671e0a4f13bd1c7c048d4421b2a891197060cbdc8a8cd292bd6f96f 15552 built-in/mods/villain-wear/villain-wear-meshpatch-fur/decdfcbd068da629-fr1.bin
+file 95e6bf98b20f7e363211c43414f3ebc6d5c6a5e96f404984778c888444509fa2 1456 built-in/mods/villain-wear/villain-wear-meshpatch-fur/df0cd7a2c5f21ff7-fr1.73a62cb1.mix.bin
+file 90dcea67c500bea3c7da79acd8bfdd225c37f4400e1a7e8ee731ffe3b965926f 14560 built-in/mods/villain-wear/villain-wear-meshpatch-fur/df0cd7a2c5f21ff7-fr1.bin
+file b4d9f61e6b2b7d8ccbe1c0dac6ab603d9aa9cd1ea9d55f035cd88a5498e7c5bc 1456 built-in/mods/villain-wear/villain-wear-meshpatch-fur/df0cd7a2c5f21ff7-fr1.mix.bin
+file 87bf4a912700b013679051262d96f2df584b7d0a5bfe8163f86b42044e2b01e4 3744 built-in/mods/villain-wear/villain-wear-meshpatch-fur/e0b50d647612d173-fr1.bin
+file f0750716c89b11855d68853c48a5deee14b949acbc2ff85760cf61183e07b5f5 10248 built-in/mods/villain-wear/villain-wear-meshpatch-fur/e3af22d043aad51a-fr1.bin
+file 2958bc50eae89cbeaa4440bb6a5848bde433e95601ec80f533627f73e9eac865 2416 built-in/mods/villain-wear/villain-wear-meshpatch-fur/e677b6b89a854bf8-fr1.bin
+file 0eabf8b11aff840b61a6b3348b8562a8ad25ba30b5dcebe4659cd7de08c1c7db 2384 built-in/mods/villain-wear/villain-wear-meshpatch-fur/e677b6b89a854bf8-fr1.box.bin
+file 8b228e5f23456adbeb2eae2cd85db606066ef28ff9985df5592a81d570a49388 9024 built-in/mods/villain-wear/villain-wear-meshpatch-fur/e7a9d875bd05b3be-fr1.bin
+file 11bab8cd787f75003271c4f224c06529f3c1ee5887e186a81b1ea835f1f94c49 4960 built-in/mods/villain-wear/villain-wear-meshpatch-fur/e88ef5a1af6c2979-fr1.73a62cb1.mix.bin
+file 5511bfedc200c845cdf4188f2b4a593089b63d077bfca603c69a08deebdeee00 19840 built-in/mods/villain-wear/villain-wear-meshpatch-fur/e88ef5a1af6c2979-fr1.bin
+file 63ab140b692d7d9855472798d119e32c85c0ebaf564dd3ea47c722b699dd9b21 4960 built-in/mods/villain-wear/villain-wear-meshpatch-fur/e88ef5a1af6c2979-fr1.mix.bin
+file e9a9f8160b62546b9a23c967508a729d5cfccccbf457bff67d65b79d96e8df03 4296 built-in/mods/villain-wear/villain-wear-meshpatch-fur/e8ec0e8fca2d6ad7-fr1.bin
+file 11f59616870d2a17348eae82e962b8e0c3e6eb7c96415154ee8db0140bb31475 7552 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ef1e3f81c0ecd661-fr1.bin
+file 33aa66c35433f54ad09a6bdcb6502f8343ef2c0d97f7548924657d46e412e120 7520 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ef1e3f81c0ecd661-fr1.box.bin
+file e66c3103976b65e1773d5ec07e7b45ed15e4482f0347523284ce99573d0b2162 3904 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f0b52f7c840b72d2-fr1.bin
+file 3d30f4313922dc74983bd48f60c782129331f6d2752b0cb0fbe5102b62cf1246 72864 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f15dba06a203fb98-fr1.bin
+file 486649b35e74aa2fd1d5595cdfccb32e9086f0bb26af3f9b2891db493c66e20d 14400 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f2b3924ee02e2bb0-fr1.bin
+file c27e3ce1172e53ae6a330c914a07825f48f5141dff32e8cc4156a8559f393c6c 512 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f30f0fc19e37314e-fr1.bin
+file ae4f397df077d7c38c715925d448feacadb3fc14aefa9b98a60cd50a3e76f99b 480 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f30f0fc19e37314e-fr1.box.bin
+file 4a43c4023b288c704b1fd3395058cd973b26cb55dfd0b9e70db6a5be1aa628ee 1960 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f385ded384d93eac-fr1.bin
+file c668baf4334655145d91b6d72bf0a3248c89e4f879f977e39f7c5f8ac8725093 1928 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f385ded384d93eac-fr1.box.bin
+file c18ac9d82ab5bfe4d6cedd2ec0f9afe907ede5425d28e37a8ce9b4fb688d961d 27568 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f4e1f1069792c145-fr1.bin
+file 8a9ea87aa505d0fce8077a76518bf007bd0b674f606d1120697c3c00264f59df 27536 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f4e1f1069792c145-fr1.box.bin
+file 6cd124bec395ddeefbd7c80ab6148c4f2634019e7c07957a0859138b78140850 10584 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f650acc9c64cb412-fr1.bin
+file 2843b26a16dca16963ec4c3070f41c84fed8556537ba5c563cd8bb4bddaaffe0 4320 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f6876de52d13195d-fr1.bin
+file 101fb6b8d664403cf4c78b4e6a160e36694797fe2a641bd263a5e106bb0ede69 2128 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f70d5c3de2377083-fr1.bin
+file 0048577c3af7bb44b2ead591fa983fcb02d2ffa00077953ad53c742b893c1da8 7312 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f9f19c6e82e5fdeb-fr1.bin
+file f4381644075af9e3c7db9eb1d6ba555ccd042dfc31a1edb280d13e3540f9f46c 7280 built-in/mods/villain-wear/villain-wear-meshpatch-fur/f9f19c6e82e5fdeb-fr1.box.bin
+file 3b9bebf675dd17f5801885a6103f752649b3cfbdc64e5f1952187161e26c126b 20744 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fa5f7ca83db9a3f4-fr1.bin
+file d0edecefc8523b4540f45e731c0f201ff7f4b5f4d9008b57db0f265e5131accd 20712 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fa5f7ca83db9a3f4-fr1.box.bin
+file 779ac499693deddbde4bbb3904b5f4bcb977e9e3de203dbe580a78a854baf176 14992 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fbf97934df938d39-fr1.bin
+file 7a34147fd671b3106d0c07357c71764ccd254deb31c33faa900b0a4631e42529 5112 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fc17d3bd66200fc3-fr1.bin
+file a625a3a2ea9d9fabde568e325f316e3613525e952f1f37d4871e10e2676cad1a 5928 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fc75046a159df5b0-fr1.bin
+file 614527cb236e1d11d094a22462b898945ee5b9a68d3918a7bf01305df1857e6b 7152 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fc8197841cb6b7df-fr1.bin
+file 8e874942e4bdd4af8841bb5b2d33b88a196087673bfcab803a4576990867bf77 7120 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fc8197841cb6b7df-fr1.box.bin
+file 03d2a459ecf80b11925e0c67cf97d432f28b02f2126a0052c434e30c16812156 24864 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fee4241b4efed7ba-fr1.bin
+file b19939b1a5971b200c0e287a5b02b4ff863d219c80f7789c81028d49697fb586 24832 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fee4241b4efed7ba-fr1.box.bin
+file 17a377d630efdf21670b5e2413f8ce7fe64a0f510deac91a07bb0597dbc6e5c4 37120 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ff28a4994bad331d-fr1.bin
 file 0f8ededf4dc1cb9e9f420c0bbd81df93202d5eb4fd0249eed0b0cc2e39fb9250 61640 built-in/mods/villain-wear/villain-wear-meshpatch-fur/index.tsv
-file 109565b7624b71fc2d03f74d2009b77d68d1a6469748de824e10f4cbf909ebaf 10044928 built-in/mods/villain-wear/villain_wear.dll
+file f4bfd15c19d34e1c139c928d6286ca4bfd4b86ea106b1e45a672bdf20a86efa9 10044928 built-in/mods/villain-wear/villain_wear.dll
+file 7d03172fe49e3f60466badac47b3ddf015c3b3c5bca7afbdf55921f21c030c3d 1065 built-in/mods/vise/LICENSE-VISE-MIT.txt
+file db17e8e12340dd01bc17f242800ee4cd1f4362b2969c70100ac18269bb19b3d0 589 built-in/mods/vise/icon.svg
+file 93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b 4414 built-in/mods/vise/menu/fonts/LICENSE-LiberationSans-OFL.txt
+file a36f170db72036c454aad0c081f2c9563f3acafa9d02ba9321f485f9b463febc 4521 built-in/mods/vise/menu/fonts/LICENSE-NotoSansCJK-OFL.txt
+file f645b16a8ebbc2433a1bff71c166ca254862156b2cd2669026fb6c174f9a5909 5429 built-in/mods/vise/menu/fonts/LICENSE-Selawik-OFL.txt
+file 788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173 414456 built-in/mods/vise/menu/fonts/LiberationSans-Bold.ttf
+file 76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8 410712 built-in/mods/vise/menu/fonts/LiberationSans-Regular.ttf
+file e2a13c13540040d332e61f9b599e4360b0a2e342fefeabb2d53ab77565535a51 576684 built-in/mods/vise/menu/fonts/NotoSansCJKsc-Regular-subset.otf
+file e9d98518d8ac2817782a9a382430463a2e0793ea68350b695bb727d9a830ee1c 44224 built-in/mods/vise/menu/fonts/selawk.ttf
+file f0db5e174a90e0956ad7d2844bdca1d5e6da92ec65b2c04e57ba9b180668c904 44068 built-in/mods/vise/menu/fonts/selawkb.ttf
+file 0a9e9d0549a10f24bef9b3a29e06fe6e0b5c21e7a784c503b048a307841a7783 44192 built-in/mods/vise/menu/fonts/selawksb.ttf
+file 63839ba9ab3a1539a810069c3386541461d313d8eea1c2feac0f7632968664a3 147 built-in/mods/vise/menu/locales/README.txt
+file d0ed7f8061b150f98facdd1b8a9f971e641c804589592b9b02611fb51302f86b 11289 built-in/mods/vise/menu/locales/de.json
+file bf18b12b2e0ec1ebd729d415024e6ad1e35796493f471e036c796d6211776772 11755 built-in/mods/vise/menu/locales/es.json
+file 3f1501cc67dc5af9d7d8697f5dc5e76fe6f399933a1d8bde822f151d9eac3451 11620 built-in/mods/vise/menu/locales/fr.json
+file 9958a60a50cad48cc31026fc52a1b260d1659fa12772ab162a1c20f36ede28de 366276 built-in/mods/vise/menu/locales/ko-KR.json
+file 11b5927cb4f41822dfea526a67ff6fb7a0d7cccf33f8d95e58629b1685fcc428 11665 built-in/mods/vise/menu/locales/pt-BR.json
+file c30f86990b0050ae9e8c6a525fdbabcaa3dff117ccc801f8a635bd46fca91509 14846 built-in/mods/vise/menu/locales/ru.json
+file b704cc9947ed370c7b71865941e5d258c1e089e79dd8169f7177b6290a817faf 271127 built-in/mods/vise/menu/locales/tr.json
+file 66c68296a0e0c0b2b85b4ddba23fefbb0e7212da8676b7282d16cf9dc5c9f6c0 372612 built-in/mods/vise/menu/locales/vi.json
+file 81ba5d3904496dcd021ddea9981f18516c02887e2235ba0a1c1811caf44ab80d 299630 built-in/mods/vise/menu/locales/zh-CN.json
+file d3dc8fb798ea88e26be98cb03f84f019afb5496a6e5cedb610bf63ca688ff87d 34727 built-in/mods/vise/menu/locales/zh-TW.json
+file 81cecbb5d49e5d139e0e3797c261280ca336352e14d123ea221f491acfa0aeb9 356 built-in/mods/vise/mod.toml
+file d7b1bfdd619ceb71259e300296af5be4997e18f899e1f9cc489703abf906ec17 16761 built-in/mods/vise/profiles/1.0.2.1.json
+file 281283fc4e0d7f2f260dc192cf92028065a34b1f82c27f818cfce60600c3d5a0 876485 built-in/mods/vise/profiles/natives.1.0.2.1.json
+file 64ccf2942efdeb492a033d41715b7cae49a51fcd35e95fb60376e90fe903bc89 67670 built-in/mods/vise/scripts/lib/anim_graph.luau
+file 0c1707491ab1c4283e25467601fb38a82a71fd0c9bc9fb44312d205712b5d71d 67657 built-in/mods/vise/scripts/lib/anim_visualizer.luau
+file 11bc7d0ecd614ab53322003de62232c61eefb169c36f6873eae505333b5c5c61 10284 built-in/mods/vise/scripts/lib/audio.luau
+file 9898f19c24f38551536dc85e1f38d90ad1da841aa39be5fc5bddf85a938b7de3 44412 built-in/mods/vise/scripts/lib/body_prop.luau
+file 9df767875913821e193abaa61b46fc45c436cddbda879f7da08ee43dbdceb5cf 31554 built-in/mods/vise/scripts/lib/body_rig.luau
+file e660ba9dac015be191f842b284ca18796fabbfdc973e60ee50f4bd50be04cbc6 20560 built-in/mods/vise/scripts/lib/debug_draw.luau
+file 6376444dcf8a253836059ce2dacf6f2de138a3e70ea3b132fd44b87510045ce9 11818 built-in/mods/vise/scripts/lib/debug_inspect.luau
+file 174cf5882ff10717a102dd8b9d0e8ff09a6f23c42c9b4d667bdd73bbcc7e5281 12658 built-in/mods/vise/scripts/lib/door_helpers.luau
+file dc0dd72d7cd2cc9906d547a1888856e8d6c682c0dbe9c464e726f631c812fc06 21353 built-in/mods/vise/scripts/lib/entity_meta.luau
+file a31c9b8af3771c42447e9047d06b2bf03410274af9391fc890ad8a096f1aedca 83791 built-in/mods/vise/scripts/lib/game_ui.luau
+file 4ad8127816a3e573eadac9d79fb39ad655a980fc274cfeb5aae600ca8399361e 5313 built-in/mods/vise/scripts/lib/game_ui_icons.luau
+file 3625f85b09b23ce6038ae7e80116815f944297e543f7083159678051ca9440ae 48657 built-in/mods/vise/scripts/lib/game_ui_native.luau
+file 0f873e9d90765860277e6858bf194618d337cb735302efbf793e6628ad69ba95 1474 built-in/mods/vise/scripts/lib/game_ui_sprites.luau
+file 0a3c74513a04c94f668055ac5712bb975f12c68ef8565c03c41fef3dab2f4d9b 13756 built-in/mods/vise/scripts/lib/game_ui_styles.luau
+file 40b1c5d832432bc75307e23202e8e6754cb66083d0966f378430f5ea5ce6b44d 20147 built-in/mods/vise/scripts/lib/list_menu_helpers.luau
+file 031eb28c0ecff3d67d94064cd5bc29ea9b65940e3e43e92b3d49d1ea789d55ef 3910 built-in/mods/vise/scripts/lib/math_helpers.luau
+file 8d239036c56caa1b1d5cc46d37c37535b72527f947d75a0b02300267f24dde95 18952 built-in/mods/vise/scripts/lib/menu_bridge.luau
+file a470d0cc9d50e0297da603a85d534533367efa32743bae4ba097f69dd9f9003a 28939 built-in/mods/vise/scripts/lib/mission_flow.luau
+file 790eaa53058a506e67335a17af79362d50c13d981309486bd3946af990e4e6e3 38533 built-in/mods/vise/scripts/lib/npc_director.luau
+file 127a47b025b6e3fc0883d921e3251a743faf5b6b8ebcce33a5dffd8f90e239a5 7948 built-in/mods/vise/scripts/lib/pengvin_phone_folder_icon.png
+file 13f7502632fa7944591118de6fe90c304855e131dde2fe56c978d4fd09343d8f 21058 built-in/mods/vise/scripts/lib/phone_app.luau
+file 26d9898e08c9e30b056e9644c61b832889c0a9945ea0b4e3420c76b937f1cd5a 61465 built-in/mods/vise/scripts/lib/phone_comms.luau
+file b13c3cca5e9de9f6045fe6cc967f678fec799ce507a7d7502a6c036c1aef1de6 9649 built-in/mods/vise/scripts/lib/pose_helpers.luau
+file c26d788b9617e587389180d8b0dfc4d22a991b437704ee7fbd5c3f0796498563 10031 built-in/mods/vise/scripts/lib/prompt_helpers.luau
+file cbbd6c9fca6124abf75ec9d3dca41df5e7657818865dc76038459e1ea6637e24 22380 built-in/mods/vise/scripts/lib/prompt_hub.luau
+file 144494fe8ffcac5d7df698c2ff60c5b5c82e0343b0d3317659ce9b499bda4495 12645 built-in/mods/vise/scripts/lib/shop.luau
+file 82ee8488a6777d1bbabbb8d8eb8a3b330c770e0da8d62b33573ccf7e56326a53 96395 built-in/mods/vise/scripts/lib/social_feed.luau
+file 8614aa51daadd26e6aae479422bcccb1afd4d2f48d1181bbe712f545dbeaae45 7412 built-in/mods/vise/scripts/lib/spawn_hooks.luau
+file 6ca3d936a6bd5a753fe3cf715fd07b7cc6dfaac3003ab4a19a4caa9c2e286626 27204 built-in/mods/vise/scripts/lib/ui_kit.luau
+file 690070423c31f4afbd321d1b1952d2bdc5f832606f8bcf36647462b28b665953 4106 built-in/mods/vise/scripts/lib/ui_kit_alert.luau
+file c1c1f55a50e4828dbdf0393c7a81bbccd341802026bb9ded97f8b74074864d3b 158787 built-in/mods/vise/scripts/lib/ui_kit_atlas.png
+file fc8328cb8e086261c225d6d9b84446e21e2054edecf7bb92d374bb4490f83d7a 12405 built-in/mods/vise/scripts/lib/ui_kit_cards.luau
+file 583a2e6c4424d4537c51224de46ec4bffaf7967e2fc5b4ab8e680073b9df038c 62854 built-in/mods/vise/scripts/lib/ui_kit_draw.luau
+file 52784e11d2915e977ebca9b119eedd963762cbd66b2f17391f9fe6653034f17a 15691 built-in/mods/vise/scripts/lib/ui_kit_extras.luau
+file 4ee0276657e001bb4362ab864c43d8909e28cab1ff19b7d0da963dcb0eb73592 35826 built-in/mods/vise/scripts/lib/ui_kit_font.luau
+file f7de934278440bf0da9c1861e4b31998ef79f007461d4fcb72192a80be25110b 8182 built-in/mods/vise/scripts/lib/ui_kit_game.luau
+file ff2f96f8b61d8348974a099c81d285d6e5a319efbbec6145712431a1e823f487 9750 built-in/mods/vise/scripts/lib/ui_kit_input.luau
+file 6446481e32cd2ca0b9e5b3b74feff984763cf132694d7d7412f8d6df0c1946aa 20007 built-in/mods/vise/scripts/lib/ui_kit_look.luau
+file 8f8400d603dbd89301e49a250c04c1ec4713601ece283e63e1d39be5a5a81a9d 11272 built-in/mods/vise/scripts/lib/ui_kit_page.luau
+file 57189d8293415bd5d296a5b530e4b715838825016fa5a3da0300d38b5cf47c9b 25281 built-in/mods/vise/scripts/lib/ui_kit_parts.luau
+file bbcde3040f1372706ea57a178764c2fcaed5382a2b84bf427440b6dcc4bcdeca 17345 built-in/mods/vise/scripts/lib/ui_kit_pause.luau
+file 8f2be73f2c0d2cf23c1ce4ca7fb3a96d0abf99dd546ebed67ee7a405f025f6bb 25583 built-in/mods/vise/scripts/lib/ui_kit_pieces.luau
+file a83ccea00c4efa99e372ce79ef4b4339158391c9be2b6f03249f351af316aae0 5447 built-in/mods/vise/scripts/lib/ui_kit_world.luau
+file 65d5c9ef4c096062da97cb5333d7cd9d2483fab073a93f2dc9bbe99a8603ca2b 38198 built-in/mods/vise/scripts/lib/vehicle_helpers.luau
+file 3a69930da2c9ce76630ea16d0fe714c06a4b911f221de748622e0aa9e34213cf 80372 built-in/mods/vise/scripts/lib/vise_helpers.luau
+file 45d7c642766f5bc36e892be7d8663a6487791a0b498e26ab9a98b5ed12c3323b 18972 built-in/mods/vise/scripts/lib/vise_test.luau
+file 0d7499114832a2516960e05d209f2a2041bf76c10583c9dd83f2bafc279bcd09 60401 built-in/mods/vise/scripts/lib/wardrobe_shop.luau
+file f59486fad3e30c8520c551a979e22cf8fd2f06bd1db9781cf506b9292c6430e5 8718 built-in/mods/vise/scripts/lib/weapon_helpers.luau
+file cb9c9318fa1ce50551ce06b4ca556b4e7c70a2de2d742be3b7b6f0e5fb91d9bc 26912 built-in/mods/vise/scripts/lib/world_helpers.luau
+file e031e157feb6b5bc987e94792e4f652e97481dcde1ecf212c8bc55720b90236e 29513 built-in/mods/vise/scripts/lib/world_nav.luau
+file 351f617027b1ce9e77897d8ce9f39da7b184cf0d0a2c5d06592b96e08ee448a1 23161 built-in/mods/vise/scripts/lib/xml_patch.luau
+file da79bc7cdf69202e27a00592af8a1dac4e15c49791de50fdf6a85ae624a1fe40 31169 built-in/mods/vise/scripts/vise_phone_folder.luau
+file 05b64eb7d745fd897c4bf9f59ee337c469fe3c17ddac33db5a5793b0642e39b9 19697664 built-in/mods/vise/vise.dll
 file 7cc37813885f48b3f76f27a484fe5dcb645af66ca10c639ae799b2d50115081c 640 built-in/mods/wasted-extender/icon.svg
 file e4655d5248f49edc2bb1ff7902eae43115c72e5b70e00f1ff0932b52674ddb72 439 built-in/mods/wasted-extender/mod.toml
-file c3211a80fe23d70ca37684f70466dc169bd264916ec1b3dfa875d498182d47a3 205824 built-in/mods/wasted-extender/wasted_extender.dll
+file 47b894278df6dbcc495f5744941de4cad5ca248fcea4b64630c38d2c1bbc1d45 205824 built-in/mods/wasted-extender/wasted_extender.dll
 part 5c2e5f02a5449cc3e0ee3624741ab39e6e1738742ed48344811341926b65d521 11782662
 pieces 3
 file 729c77c3b5ca38587835df4c18803dcfa1dff7ab5c207e22d88aa333a5703592 1070 built-in/neural/LICENSE.txt
@@ -507,9 +833,9 @@ file 23369d492e337e57c11be5340b5fe35ef91bd11223a8d83df34eaa6c8cc22b64 96928 buil
 file e40b53522fddf06019534f1edcd2b972cf69fe62f2554c9a618e403ccbd87ef1 83284 built-in/neural/rdna3/shaders/temporal/temporal_pre_fp32.spv
 file a6a6f4d9e86aa557e7088029630e7fdb18b4bafa114d13585ea1c0e5ba0a6c30 82136 built-in/neural/rdna3/shaders/temporal/temporal_pre_fp32nh.spv
 file 0b982cebdeff6c6497d2819e1696e450aafd634343b4eec6e527b40b92e5bd00 83684 built-in/neural/rdna3/shaders/temporal/temporal_pre_fp32nhhp.spv
-part 24102f1b8e5888dd8e8bec1091d6ed6b8ee0e62507e0ebc0098f1537a93351c6 1779820
+part 70d2a878df24426192e469737b5968086a24ddfb85ff1e6756f0d8679df1f4d8 1779849
 file d562778c58197fb9296e05d7e8df411b328f54fdfd605e7e4b520493a5b24284 84779 built-in/ray-regeneration/LICENSES.txt
-file a2b74b7045434e3745e3f129c64591d44b1b1e6958ec4316e39126729ed98fb1 4709888 built-in/ray-regeneration/pengvin_rr.dll
+file 4031940bb0b30a84319d2f4625a0be1c0893f8b36e366b16a5efe0500bb28945 4709888 built-in/ray-regeneration/pengvin_rr.dll
 part bed5379fec409257be5f26c4a27132a55a7e86b150c9e55624255591e034dd1f 48964557
 pieces 12
 file d002dabff8c5e71eaa715fc99438cd4dc81230262a7897b16bc402efec3498b4 36806928 deps/fsr4/amd_fidelityfx_framegeneration_vk.dll
@@ -517,10 +843,10 @@ file e08a79095b2358bd66920235ca0b946913636c5f0781b83b160510959b813fce 10148352 d
 file e00e323cfbcca69fe13267ab991e48df9b5c5cfde46c99e24d1d0f6a1d16af80 40 deps/fsr4/amd_fidelityfx_framegeneration_vk_mfg.source
 file 4a7e895af6e0b615d40a84d59eb8c2b1054ad91cdd0c739567940270d51bdab7 36135696 deps/fsr4/amd_fidelityfx_upscaler_vk.dll
 file 32357259b965d6a8001e9e508ba60eda6034027c5923a7d226ffbaff813c2bfb 65770 deps/fsr4/license.md
-part bcf2d94bc6c85a44b732984fa9d5d695d4336edab4397f7fd6ba0c95994bd045 4540918
+part 8c4f70f1269da72b44d07c2c0a5bda411b5f1510b717d8326d4c7e34b25ace37 4549207
 pieces 2
 file 0d1a0472ecc81830e75c20d59b0ea02841e3db21255e0ebad97ab682c54d6615 1816 deps/mesa-inst/LICENSE-Mesa.txt
-file 4aa54fe6984c99d2d1074ca3155830448177974c233687e69af80bcfa7943319 18882560 deps/mesa-inst/bin/vulkan_radeon.dll
+file 2223ac7cf4c1127267544fc3bd3ac66c630500675bd970461f9ade722bef2dfa 18905088 deps/mesa-inst/bin/vulkan_radeon.dll
 file 92915e94bd7a82dc6bc278d2c73c7d7cc8c28a276ef9e4f7d25622a73859a704 102400 deps/mesa-inst/bin/z-1.dll
 file b0045bfff00834c7d39e55f70a01e12b627de490e3a2d3588d96005eef7553eb 135 deps/mesa-inst/share/vulkan/icd.d/radeon_icd.x86_64.json
 part 864bd88d05e797d3ec58d7695d1589cd03586b7801bf0acea5233ee16f0aaacb 203320

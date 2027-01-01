@@ -648,11 +648,12 @@ are retained. The adapter loads through PengVIn's existing ABI 2.5 compatibility
 
 ## VISE Bridge SDK
 
-`mods/vise-bridge/sdk/` vendors the public VISE ABI 1.7 C/C++ headers (`include/vise.h`,
-`include/vise.hpp`, `include/vise_game.hpp`, `include/vise_natives.hpp`, `include/vise_story.hpp`)
-and clean-room compatibility headers (`compat/shvi/*`, `compat/vicehook/*`, `compat/vise_compat.hpp`)
-from VISE (<https://github.com/letilav0/VISE>, Copyright (c) 2026 letilav0, MIT license; full text
-in `mods/vise-bridge/sdk/LICENSE`).
+`mods/vise-bridge/sdk/` vendors the public VISE v1.2.0 (ABI 1.11) C/C++ headers
+(`include/vise.h`, `include/vise.hpp`, `include/vise_builtins.hpp`, `include/vise_game.hpp`,
+`include/vise_natives.hpp`, `include/vise_startup_vfs.h`, `include/vise_story.hpp`,
+`include/vise_story_script.h`) and clean-room compatibility headers (`compat/shvi/*`,
+`compat/vicehook/*`, `compat/vise_compat.hpp`) from VISE (<https://github.com/letilav0/VISE>,
+Copyright (c) 2026 letilav0, MIT license; full text in `mods/vise-bridge/sdk/LICENSE`).
 
 ## Fluxer
 
@@ -716,3 +717,52 @@ NVIDIA's open-gpu-kernel-modules 610.57.04 (repository of that name by NVIDIA on
 Copyright (c) 1993-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
 Both license texts are in the patch, in `rmclient/LICENSE` and at the top of `nvrm_api.h`.
+
+## VISE (`mods/vise` and `mods/vise-bridge`)
+
+`mods/vise` and `mods/vise-bridge` integrate the PengVIn native port of
+[VISE (VI Script Extender)](https://github.com/letilav0/VISE) (v1.2.0 / ABI 1.11, MIT License,
+Copyright (c) 2026 letilav0; full license text in `mods/vise/LICENSE-VISE-MIT.txt` and
+`mods/vise-bridge/sdk/LICENSE`), adapted from `pengvin-community-mods` (`vise/` and `vise-bridge/`)
+for native Windows and Linux builds inside WingVIn.
+
+Bundled third-party components under `mods/vise/`:
+
+- **Luau 0.748** (`mods/vise/third_party/luau`): MIT License, Copyright (c) 2019-2025 Roblox
+  Corporation and Copyright (c) 1994-2008 Lua.org, PUC-Rio.
+- **Dear ImGui 1.91.6** (`mods/vise/third_party/imgui`): MIT License, Copyright (c) 2014-2024
+  Omar Cornut.
+- **Liberation Sans** (`mods/vise/menu/fonts/LiberationSans-*.ttf`): SIL Open Font License 1.1.
+- **Noto Sans CJK subset** (`mods/vise/menu/fonts/`): SIL Open Font License 1.1.
+- **Selawik** (`mods/vise/menu/fonts/selawk*.ttf`): SIL Open Font License 1.1.
+- **s21carloader 1.3** by S21 (shared-table merges, in `plugins/vise-vfs/src/table_merge.hpp`): MIT License,
+  Copyright (c) 2026 S21.
+- **vicerpf-core 0.2.1** (archive reading, in `plugins/vise-vfs/src/rpf9.hpp`): MIT License,
+  Copyright (c) 2026 Ethan Aldrich.
+- **ReVISE** by J5stln, up to 0.2.5 (`acaaacb`), GPL-3.0: its changes to VISE after 1.2.0. Our VISE with them is under the
+  GPL-3.0-or-later as the rest of WingVIn.
+
+The MIT License of Luau, Dear ImGui, s21carloader and vicerpf-core:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+## sc-haptics
+
+How the 2026 Steam Controller's grips are found and written on Windows (`crates/pengvin-linux/src/input/steam_windows.rs`)
+follows sc-haptics (`device.rs`), GPL-3.0-or-later.

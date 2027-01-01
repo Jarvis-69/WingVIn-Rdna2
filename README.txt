@@ -34,7 +34,8 @@ Graphics Components.
 
 On a Radeon RX 9000: Settings > Graphics > Frame generation > FSR, then the multiplier (2x to 5x).
 
-Mods are switched on the launcher's Mods page; they are ready to use. Spotify Radio plays from the Spotify app of this
+Mods are switched on the launcher's Mods page. The built-in ones are ready to use, in the folder mods beside
+WingVIn.exe: put your own in there too, or drop them on the page. Spotify Radio plays from the Spotify app of this
 PC: keep it running, then pick its station in the radio wheel. J and L skip while the wheel is open.
 
 Updates: the launcher looks for them itself and asks first (Settings > Updates). Settings, saves and shaders are kept.
