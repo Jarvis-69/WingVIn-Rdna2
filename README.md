@@ -68,13 +68,12 @@ Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 ups
 - FSR frame generation is 2 to 3% faster than XeSS. Image quality was not compared.
 - Avoid Native AA on a 16 GB card at this resolution: with 0.1.17 it ran out of video memory, froze for 11 seconds, and stayed slow until the game was restarted.
 
-### What the screen shows
+### On the screen, and card memory
 
-From the same runs, generated frames included.
+From the same runs. The waits are measured at the screen, generated frames included.
 
 | | 0.1.22, original program | 0.1.21 with the four fixes |
 |---|---|---|
-| Shown FPS, 1% low | **72.3, 71.0, 72.3** | 58.4, 58.2 |
 | Longest wait for a new picture in 5 seconds, median | **16.1, 16.5, 16.1 ms** | 23.4, 24.9 ms |
 | Longest wait of the whole run | 40, 34, 30 ms | 51, 63 ms |
 | Most card memory used | 12,871, 12,427, 12,459 MB | 13,385, 13,336 MB |
@@ -83,11 +82,11 @@ From the same runs, generated frames included.
 
 0.1.22 was built from its source with the project's own `build-windows.ps1` settings, with and without the fixes, then compared with the original program. Same PC, settings and benchmark, all on the same day. Two runs that the benchmark's own route cut short are left out.
 
-| Program | Runs | Rendered FPS | Rendered, 1% low | Shown, 1% low |
+| Program | Runs | Rendered FPS | Rendered, 1% low | Frames over 30 ms |
 |---|---|---|---|---|
-| **Original 0.1.22** | 3 | 46.2 to 46.5 | **33.2 to 33.8** | **71.0 to 72.3** |
-| Built here, source unchanged | 1 | 46.3 | 31.3 | 68.6 |
-| Built here, with all or some of the changes | 5 | 45.4 to 46.4 | 29.7 to 31.4 | 61.1 to 68.8 |
+| **Original 0.1.22** | 3 | 46.2 to 46.5 | **33.2 to 33.8** | **20 to 22** |
+| Built here, source unchanged | 1 | 46.3 | 31.3 | 51 |
+| Built here, with all or some of the changes | 5 | 45.4 to 46.4 | 29.7 to 31.4 | 46 to 87 |
 
 The fixes are not the cause: the unchanged source loses about as much when it is built the same way. The original program seems to be built with a profile recorded in the title (PGO), which the script does not do. Until the fixes can be built like that, the original program is the better choice.
 
