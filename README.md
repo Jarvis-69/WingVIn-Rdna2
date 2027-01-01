@@ -8,13 +8,24 @@
 - **Forked from:** WingVIn 0.1.22, commit `fbc70cfd`
 - **WingVIn is itself a fork of** [PengVIn](https://radicle.network/nodes/seed.radicle.garden/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b)
 
-This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards and 21:9 screens. It adds one mod, with four fixes taken from other ports.
+This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards and 21:9 screens. It adds four fixes from PengVIn to the program, and one mod with four more fixes.
 
 ## What differs from the original
 
-### The program: nothing
+### The program: four fixes from PengVIn
 
-`WingVIn.exe` is the **original 0.1.22 program, unchanged**. Version 0.1.21 of this fork had a program of its own, with four fixes from PengVIn. They are not in this version, because every program built here was less steady than the original: see [Why the four fixes are gone](#why-the-four-fixes-are-gone).
+`WingVIn.exe` is **not the original program**. It is built from WingVIn 0.1.22 with four changes that PengVIn has and WingVIn 0.1.22 does not. If something goes wrong, try the original program before you report it to WingVIn: it is in the [release `v0.1.22`](../../releases/tag/v0.1.22) of this fork.
+
+| Fix | What it does | Ported from |
+|---|---|---|
+| Released textures leave the card | Memory of a texture the title has let go is given back, even while the title sends an old command list again in every frame | PengVIn `d0ee89f1` |
+| Steady descriptor sampling | A slow frame no longer makes the next one do more of this work. Acts only below 32 rendered FPS | PengVIn `0dde7f2f933a` |
+| Real frames reach the screen sooner | With 2x frame generation, the work a real frame waits behind is cut into three pieces instead of two | PengVIn `8c9e9535fa63` |
+| Frame generation comes back | When the card is full for a moment, frame generation pauses for 30 frames instead of stopping until the next start | PengVIn `6ec068915a6e` |
+
+[engine-source](engine-source) has the changes and how to build the program again.
+
+**Do not update from the launcher.** It would most likely put the original program back, without these fixes.
 
 ### Code added: the "Aim, shadows and trees" mod
 
@@ -55,14 +66,17 @@ Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 ups
 
 | WingVIn | Upscaling quality | Frame generation | Rendered FPS | Rendered, 1% low | Shown FPS |
 |---|---|---|---|---|---|
-| **0.1.22, original program (this fork)** | **Quality (2288x960)** | **XeSS** | **46.5, 46.5, 46.2** | **33.2, 33.5, 33.8** | **93.0, 93.0, 92.5** |
+| **0.1.22 with the four fixes (this fork)** | **Quality (2288x960)** | **XeSS** | **46.5, 45.7** | **34.3, 33.6** | **93.1, 91.4** |
+| 0.1.22, original program | Quality (2288x960) | XeSS | 46.5, 46.5, 46.2, 45.6 | 33.2, 33.5, 33.8, 32.4 | 93.0, 93.0, 92.5, 91.3 |
 | 0.1.21 with the four fixes | Quality (2288x960) | XeSS | 46.1, 45.4 | 30.2, 29.7 | 92.2, 90.8 |
 | 0.1.17 | Quality (2288x960) | XeSS | 45.9 | 29.4 | 91.8 |
 | 0.1.17 | Quality (2288x960) | FSR | 47.4 | not measured | 94.9 |
 | 0.1.16 | Ultra Quality (2640x1104) | XeSS | 41.6 | 30.1 | 83.3 |
 | 0.1.16 | Ultra Quality (2640x1104) | FSR | 42.5 | not measured | 84.9 |
 
-- This version renders about as many frames as the two before it. It is steadier: the 1% low is about 12% higher than in 0.1.21 with the four fixes.
+- This version is level with the original 0.1.22: the fixes cost nothing, and bring no gain in this benchmark.
+- It renders about as many frames as 0.1.21 and 0.1.17, and is steadier: the 1% low is about 13% higher than in 0.1.21 with the four fixes.
+- The fourth run of the original program came right after a freeze of 5 seconds, see [Stability](#stability).
 - WingVIn with its original default settings has not been benchmarked.
 - Quality is about 10% faster than Ultra Quality with XeSS. The WingVIn version changed too, so part of that may come from 0.1.17.
 - FSR frame generation is 2 to 3% faster than XeSS. Image quality was not compared.
@@ -72,27 +86,28 @@ Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 ups
 
 From the same runs. The waits are measured at the screen, generated frames included.
 
-| | 0.1.22, original program | 0.1.21 with the four fixes |
-|---|---|---|
-| Longest wait for a new picture in 5 seconds, median | **16.1, 16.5, 16.1 ms** | 23.4, 24.9 ms |
-| Longest wait of the whole run | 40, 34, 30 ms | 51, 63 ms |
-| Most card memory used | 12,871, 12,427, 12,459 MB | 13,385, 13,336 MB |
+| | 0.1.22 with the four fixes (this fork) | 0.1.22, original program | 0.1.21 with the four fixes |
+|---|---|---|---|
+| Longest wait for a new picture in 5 seconds, median | **15.7, 16.3 ms** | 16.1, 16.5, 16.1, 16.6 ms | 23.4, 24.9 ms |
+| Longest wait of the whole run | 27, 33 ms | 40, 34, 30, 32 ms | 51, 63 ms |
+| Most card memory used | 12,443, 12,432 MB | 12,871, 12,427, 12,459, 12,436 MB | 13,385, 13,336 MB |
 
-### Why the four fixes are gone
+### How the program is built
 
-0.1.22 was built from its source with the project's own `build-windows.ps1` settings, with and without the fixes, then compared with the original program. Same PC, settings and benchmark, all on the same day. Two runs that the benchmark's own route cut short are left out.
+The first 0.1.22 release of this fork had the original program, without the fixes: every program built here had lower 1% lows than the original, even from the unchanged source. The way it was built was the cause. The original seems to be built with a profile recorded in the title (PGO), which the project's own `build-windows.ps1` does not do. The program of this release is built with such a profile, and the difference is gone.
+
+Same PC, settings and benchmark, all on 1 January 2027:
 
 | Program | Runs | Rendered FPS | Rendered, 1% low | Frames over 30 ms |
 |---|---|---|---|---|
-| **Original 0.1.22** | 3 | 46.2 to 46.5 | **33.2 to 33.8** | **20 to 22** |
-| Built here, source unchanged | 1 | 46.3 | 31.3 | 51 |
-| Built here, with all or some of the changes | 5 | 45.4 to 46.4 | 29.7 to 31.4 | 46 to 87 |
+| **Built here with a profile, the four fixes (this fork)** | 2 | 45.7 and 46.5 | **33.6 and 34.3** | **18 and 25** |
+| Original 0.1.22 | 4 | 45.6 to 46.5 | 32.4 to 33.8 | 20 to 39 |
+| Built here without a profile, source unchanged | 1 | 46.3 | 31.3 | 51 |
+| Built here without a profile, all or some of the changes | 5 | 45.4 to 46.4 | 29.7 to 31.4 | 46 to 87 |
 
-The fixes are not the cause: the unchanged source loses about as much when it is built the same way. The original program seems to be built with a profile recorded in the title (PGO), which the script does not do. Until the fixes can be built like that, the original program is the better choice.
-
-The program in v0.1.21 of this fork was built with the same settings, so it probably had the same weakness. The original 0.1.21 was never measured.
-
-[engine-source](engine-source) has the changes as they were tested.
+- Three runs that were cut short are left out.
+- The first run of this fork's program used an earlier build of the same source and profile. The released file differs only in the folder names of the build PC, which were taken out.
+- The program in v0.1.21 of this fork was built without a profile, so it probably had the same weakness. The original 0.1.21 was never measured.
 
 ### Textures for the size shown
 
@@ -120,25 +135,27 @@ The gain is in stutter when taking aim, not in average speed. Slow frames were c
 
 ### Stability
 
-Five automatic runs of this version, without a crash or a driver error: four of Rush hour, and one of 52 aims with the mod, whose four fixes were all in place. One Rush hour run stopped early because the player missed the door of the car. Sessions played by hand have not been tested yet.
+Four automatic runs of this version, without a crash: three of Rush hour, one of them cut short by the freeze below, and one of 52 aims with the mod, whose four fixes were all in place. Sessions played by hand have not been tested yet.
+
+**Known: freezes of about 5 seconds.** WingVIn 0.1.22 can stand still for about 5 seconds and then go on, with the original program as well. It happened in 2 of 19 automatic runs here, once with each program, 40 seconds after the start. The driver turns down a block of 16 MB although 2 GB of card memory is free, and the program waits before it takes another place. Players with RX 9000 and RX 7000 cards have reported such freezes to WingVIn (issue 15), some of them longer. They are not fixed yet.
 
 ## Install
 
-1. Download this repository, then put `WingVIn.exe` from the [release of the same version](../../releases) in the same folder. It is too large for the repository itself.
+1. Download this repository, then put `WingVIn.exe` from the [latest release](../../releases/latest) in the same folder. It is too large for the repository itself.
 2. In `config.toml`, set `game` to the folder of your own dump of the title. Nothing of the title is provided here.
 3. Start `WingVIn.exe`. The first start prepares all shaders and takes a few minutes.
 
-To update from an older version of this fork, replace everything except your `saves` folder and `config.toml`, and take the new `WingVIn.exe` as well. The launcher's own updates have not been tried with this fork.
+To update from an older version of this fork, replace everything except your `saves` folder and `config.toml`, and take the new `WingVIn.exe` as well. Do not use the launcher's own updates: they would most likely put the original program back.
 
 See [README.txt](README.txt) for WingVIn's own requirements and instructions, and [KEYBINDS.txt](KEYBINDS.txt) for the keys.
 
 ## Contributors
 
 1. [Jarvis-69](https://github.com/Jarvis-69): owner of this fork, settings and play testing
-2. Claude (Anthropic): port of the mod and of the fixes, benchmark runs and documentation
+2. Claude (Anthropic): port of the mod and of the four fixes, benchmark runs and documentation
 
 ## License
 
-GPL-3.0-or-later, like WingVIn: see [LICENSE.txt](LICENSE.txt). The source code of the program in Releases is WingVIn's commit `fbc70cfd`. [CREDITS.txt](CREDITS.txt) names the projects WingVIn is made from. The libraries in `deps` keep their own licenses.
+GPL-3.0-or-later, like WingVIn: see [LICENSE.txt](LICENSE.txt). The source code of the program in the latest release is WingVIn's commit `fbc70cfd` with the patch in [engine-source](engine-source). [CREDITS.txt](CREDITS.txt) names the projects WingVIn is made from. The libraries in `deps` keep their own licenses.
 
 This fork is not affiliated with the publisher of the title.
