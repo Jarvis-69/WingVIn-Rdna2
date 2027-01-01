@@ -8,13 +8,13 @@
 - **Forked from:** WingVIn 0.1.22, commit `fbc70cfd`
 - **WingVIn is itself a fork of** [PengVIn](https://radicle.network/nodes/seed.radicle.garden/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b)
 
-This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards and 21:9 screens. It adds four fixes from PengVIn to the program, and one mod with four more fixes.
+This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards and 21:9 screens. It adds five fixes from PengVIn to the program, and one mod with four more fixes.
 
 ## What differs from the original
 
-### The program: four fixes from PengVIn
+### The program: five fixes from PengVIn
 
-`WingVIn.exe` is **not the original program**. It is built from WingVIn 0.1.22 with four changes that PengVIn has and WingVIn 0.1.22 does not. If something goes wrong, try the original program before you report it to WingVIn: it is in the [release `v0.1.22`](../../releases/tag/v0.1.22) of this fork.
+`WingVIn.exe` is **not the original program**. It is built from WingVIn 0.1.22 with five changes that PengVIn has and WingVIn 0.1.22 does not. If something goes wrong, try the original program before you report it to WingVIn: it is in the [release `v0.1.22`](../../releases/tag/v0.1.22) of this fork.
 
 | Fix | What it does | Ported from |
 |---|---|---|
@@ -22,6 +22,7 @@ This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards and 21:9 sc
 | Steady descriptor sampling | A slow frame no longer makes the next one do more of this work. Acts only below 32 rendered FPS | PengVIn `0dde7f2f933a` |
 | Real frames reach the screen sooner | With 2x frame generation, the work a real frame waits behind is cut into three pieces instead of two | PengVIn `8c9e9535fa63` |
 | Frame generation comes back | When the card is full for a moment, frame generation pauses for 30 frames instead of stopping until the next start | PengVIn `6ec068915a6e` |
+| The launcher's snow stops (new in r3) | The snow of the launcher's Christmas theme is no longer drawn behind the running title, see [The launcher's snow](#the-launchers-snow) | PengVIn `9f5ee179f` |
 
 [engine-source](engine-source) has the changes and how to build the program again.
 
@@ -74,13 +75,29 @@ Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 ups
 | 0.1.16 | Ultra Quality (2640x1104) | XeSS | 41.6 | 30.1 | 83.3 |
 | 0.1.16 | Ultra Quality (2640x1104) | FSR | 42.5 | not measured | 84.9 |
 
-- This version is level with the original 0.1.22: the fixes cost nothing, and bring no gain in this benchmark.
+- The runs with the four fixes were made with the program of `v0.1.22-r2`. This release adds a change to the launcher only. Rush hour was not run again with it.
+- This version is level with the original 0.1.22: the four fixes cost nothing, and bring no gain in this benchmark. It is started without the launcher, so it does not show what the snow costs.
 - It renders about as many frames as 0.1.21 and 0.1.17, and is steadier: the 1% low is about 13% higher than in 0.1.21 with the four fixes.
 - The fourth run of the original program came right after a freeze of 5 seconds, see [Stability](#stability).
 - WingVIn with its original default settings has not been benchmarked.
 - Quality is about 10% faster than Ultra Quality with XeSS. The WingVIn version changed too, so part of that may come from 0.1.17.
 - FSR frame generation is 2 to 3% faster than XeSS. Image quality was not compared.
 - Avoid Native AA on a 16 GB card at this resolution: with 0.1.17 it ran out of video memory, froze for 11 seconds, and stayed slow until the game was restarted.
+
+### The launcher's snow
+
+The launcher of WingVIn 0.1.22 has a Christmas theme with falling snow, on by default. The original keeps drawing it behind the running title. Measured on 1 January 2027 on the camera route the launcher tunes with (30 seconds through the city by day), Quality, XeSS:
+
+| | Snow behind the title (1 run) | Without it (3 runs) |
+|---|---|---|
+| Rendered FPS | 42.5 | **44.8, 45.0, 45.1** |
+| Rendered, 1% low | 28.1 | **29.9, 31.5, 30.9** |
+| Frames over 30 ms | 51 | **29, 14, 20** |
+| What the launcher itself uses | 3.7% of the card, 95% of one processor core | no launcher open |
+
+With this release, a title started with Play leaves the launcher at 0% of the card and 1% of one core. The snow comes back when the title closes.
+
+With the original program, switch the snow off in Settings, Appearance, for the same effect.
 
 ### On the screen, and card memory
 
@@ -94,7 +111,7 @@ From the same runs. The waits are measured at the screen, generated frames inclu
 
 ### How the program is built
 
-The first 0.1.22 release of this fork had the original program, without the fixes: every program built here had lower 1% lows than the original, even from the unchanged source. The way it was built was the cause. The original seems to be built with a profile recorded in the title (PGO), which the project's own `build-windows.ps1` does not do. The program of this release is built with such a profile, and the difference is gone.
+The first 0.1.22 release of this fork had the original program, without the fixes: every program built here had lower 1% lows than the original, even from the unchanged source. The way it was built was the cause. The original seems to be built with a profile recorded in the title (PGO), which the project's own `build-windows.ps1` does not do. Since `v0.1.22-r2` the program is built with such a profile, and the difference is gone. This release uses the profile of `v0.1.22-r2`: only functions of the launcher's window changed since.
 
 Same PC, settings and benchmark, all on 1 January 2027:
 
@@ -135,7 +152,7 @@ The gain is in stutter when taking aim, not in average speed. Slow frames were c
 
 ### Stability
 
-Four automatic runs of this version, without a crash: three of Rush hour, one of them cut short by the freeze below, and one of 52 aims with the mod, whose four fixes were all in place. Sessions played by hand have not been tested yet.
+Four automatic runs of `v0.1.22-r2`, without a crash: three of Rush hour, one of them cut short by the freeze below, and one of 52 aims with the mod, whose four fixes were all in place. The program of this release had two runs of the short route and two starts into the title, without a crash or a freeze. Sessions played by hand have not been tested yet.
 
 **Known: freezes of about 5 seconds.** WingVIn 0.1.22 can stand still for about 5 seconds and then go on, with the original program as well. It happened in 2 of 19 automatic runs here, once with each program, 40 seconds after the start. The driver turns down a block of 16 MB although 2 GB of card memory is free, and the program waits before it takes another place. Players with RX 9000 and RX 7000 cards have reported such freezes to WingVIn (issue 15), some of them longer. They are not fixed yet.
 
@@ -152,10 +169,10 @@ See [README.txt](README.txt) for WingVIn's own requirements and instructions, an
 ## Contributors
 
 1. [Jarvis-69](https://github.com/Jarvis-69): owner of this fork, settings and play testing
-2. Claude (Anthropic): port of the mod and of the four fixes, benchmark runs and documentation
+2. Claude (Anthropic): port of the mod and of the five fixes, benchmark runs and documentation
 
 ## License
 
-GPL-3.0-or-later, like WingVIn: see [LICENSE.txt](LICENSE.txt). The source code of the program in the latest release is WingVIn's commit `fbc70cfd` with the patch in [engine-source](engine-source). [CREDITS.txt](CREDITS.txt) names the projects WingVIn is made from. The libraries in `deps` keep their own licenses.
+GPL-3.0-or-later, like WingVIn: see [LICENSE.txt](LICENSE.txt). The source code of the program in the latest release is WingVIn's commit `fbc70cfd` with the two patches in [engine-source](engine-source). [CREDITS.txt](CREDITS.txt) names the projects WingVIn is made from. The libraries in `deps` keep their own licenses.
 
 This fork is not affiliated with the publisher of the title.

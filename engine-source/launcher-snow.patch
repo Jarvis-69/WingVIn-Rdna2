@@ -1,0 +1,26 @@
+From 21701c8aac092e79c5652525bdd501691cc22934 Mon Sep 17 00:00:00 2001
+From: WingVIn test build <build@localhost>
+Date: Fri, 1 Jan 2027 19:59:28 +0100
+Subject: [PATCH] Launcher: the snow stops while the title runs
+
+From PengVIn 9f5ee179f (kot). The clock of the Christmas lights already stopped; the snow itself was still drawn in every frame behind the title.
+---
+ crates/pengvin-gui/ui/app.slint | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/crates/pengvin-gui/ui/app.slint b/crates/pengvin-gui/ui/app.slint
+index b511a282..f3a5e5f4 100644
+--- a/crates/pengvin-gui/ui/app.slint
++++ b/crates/pengvin-gui/ui/app.slint
+@@ -5537,7 +5537,7 @@ export component AppWindow inherits FramedWindow {
+         y: Ink.header-height - 1px; width: parent.width; opacity: Ink.festive * header.opacity;
+         centres: header.centres; chosen: header.chosen;
+     }
+-    if Ink.festive >= 1 && Ink.snow && Ink.motion && !Ink.by-processor: Snow { width: parent.width; height: parent.height; opacity: Ink.festive; }
++    if Ink.festive >= 1 && Ink.snow && Ink.motion && !Ink.by-processor && !root.title-has-card: Snow { width: parent.width; height: parent.height; opacity: Ink.festive; }
+     if App.preview-open: PreviewModal {
+         width: parent.width; height: parent.height;
+         gone => { App.preview-open = false; }
+-- 
+2.56.1.windows.1
+

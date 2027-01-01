@@ -1,6 +1,6 @@
-# WingVIn 0.1.22 with four fixes from PengVIn
+# WingVIn 0.1.22 with five fixes from PengVIn
 
-`WingVIn.exe` of this fork is built from WingVIn 0.1.22 (commit `fbc70cfd`) and `pengvin-fixes-for-0.1.22.patch`. The other program files are those of the official 0.1.22 package.
+`WingVIn.exe` of this fork is built from WingVIn 0.1.22 (commit `fbc70cfd`) and two patches: `pengvin-fixes-for-0.1.22.patch` (the first four fixes) and `launcher-snow.patch` (the fifth). The other program files are those of the official 0.1.22 package.
 
 | Fix | From PengVIn | What it does |
 |---|---|---|
@@ -8,6 +8,7 @@
 | Steady descriptor sampling | patch `0dde7f2f933a`, adapted | A slow frame no longer makes the next one do more of this work. Acts only below 32 rendered frames a second |
 | Real frames reach the screen sooner | patch `8c9e9535fa63` | With 2x frame generation, the work a real frame waits behind is cut into three pieces instead of two. 0.1.22 also copies frames to the screen ahead of time, and no gain was measured on top of that |
 | Frame generation comes back | patch `6ec068915a6e` | When the card is full for a moment, frame generation pauses for 30 frames instead of stopping until the next start |
+| The launcher's snow stops | commit `9f5ee179f`, adapted | The snow of the Christmas theme is not drawn while the title runs. In WingVIn 0.1.22 only the clock of the lights stopped |
 
 The third piece can be switched off for a test: set the environment variable `PENGVIN_TEST_REAL_PIECES=2` before the program starts.
 
@@ -26,6 +27,7 @@ git clone https://seed.radicle.garden/z3LpR11DDTA6XyYrPfBAXGt4DGCho.git wingvin
 cd wingvin
 git checkout fbc70cfd
 git am path\to\engine-source\pengvin-fixes-for-0.1.22.patch
+git am path\to\engine-source\launcher-snow.patch
 
 $env:CC_x86_64_pc_windows_msvc = "clang-cl"
 $env:CXX_x86_64_pc_windows_msvc = "clang-cl"
@@ -56,7 +58,7 @@ cargo build --release --locked --target x86_64-pc-windows-msvc -p pengvin
 
 The program is `C:\build\program\x86_64-pc-windows-msvc\release\pengvin.exe`; copy it over `WingVIn.exe`. The release also had `--remap-path-prefix`, which only takes the folders of the build PC out of the file.
 
-Record again after any change to the source: a change of 12 lines made the compiler drop the profile of 480 functions.
+Record again after a change to the engine: a change of 12 lines made the compiler drop the profile of 480 functions. `launcher-snow.patch` came after the recording, and the program of `v0.1.22-r3` uses the profile of `v0.1.22-r2`: the compiler dropped the profile of 18 more functions, all of them in the launcher's window.
 
 The mod in `mod-source` has its own `build.ps1`.
 
