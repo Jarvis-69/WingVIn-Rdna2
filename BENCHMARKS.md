@@ -166,7 +166,7 @@ The gain is in stutter when taking aim, not in average speed. Slow frames were c
 
 ## Stability
 
-**r6 has not been played by hand yet.** On 2 January 2027 its program had only automatic runs of a minute or two: the two tests of [r6 against the original](#release-r6-against-the-original-0123), their warm-ups and a few still views. No crash and no freeze, and Windows noted nothing about the card. Long sessions, the night and other cards have not been tried.
+**r6 has not been played by hand yet.** On 2 January 2027 its program had only automatic runs of a minute or two: the two tests of [r6 against the original](#release-r6-against-the-original-0123), their warm-ups and a few still views. No crash, and Windows noted nothing about the card. There was one pause, of about nine seconds: on the first start of a fresh copy with the preparation of shaders switched off for the test (`--precompile off`), while the program made more than 1,600 of them at once. With the normal preparation the same test ran without it, so let the first start finish preparing them. Long sessions, the night and other cards have not been tried.
 
 **Open question: a hang of the card during development.** A test that ran without the title compacted very large ray tracing structures on a separate compute queue, and hung the RX 6900 XT. The cause is not known. The released program compacts them only on the queue that also draws the pictures, where the same test passes, and not at all while separate compute queues are in use, as with FSR frame generation. To switch it off altogether, set `gpu.rt_compact_loaded = false` under `[dev]` in `config.toml`.
 
