@@ -32,7 +32,7 @@ WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards: a sharper picture far a
 - FSR 4 in Quality, XeSS 2x frame generation, a limit of 120 FPS and the lighter RDNA 2 shaders.
 - Sharpness at 0.7, sharper flat pictures far away, no motion blur and no heat haze.
 
-Two bundled mods, Villain Wear and Spotify Radio, are left out.
+The files of two bundled mods, Villain Wear and Spotify Radio, are left out of this repository, but `WingVIn.exe` still contains both.
 
 ## Settings you may want to change
 
