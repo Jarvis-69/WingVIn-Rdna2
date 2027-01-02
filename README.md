@@ -73,10 +73,9 @@ The mod's settings are in the pause menu, under WingVIn, Mods. [Its own README](
 | `graphics.motion_blur` | unset | `false` |
 | `display.fsr_sharpness` | 0.2 | 0.7 (new in r5). Above that, thin things get halos |
 | `display.heat_haze` | `true` | `false` (new in r5): hot air no longer makes what is far away ripple |
-| `display.tree_lod_distance` | 1 | 2 (new in r5): trees stay real ones twice as far out |
 | `graphics.imposter_quality` | unset (`medium`) | `ultra` (new in r5): sharper flat pictures for what is farther still |
 
-**If r5 feels less steady than r4, set `tree_lod_distance` back to 1.** It is the one setting that adds slow frames, see [Release r5 against r4](#release-r5-against-r4).
+**For more detail in far trees, set `tree_lod_distance = 2`**: they stay real ones twice as far out, which shows most on palms. It costs about 2% of the frame rate and adds slow frames, see [Release r5 against r4](#release-r5-against-r4). It can also be changed while playing, as Tree Detail Distance.
 
 Everything else keeps the original defaults. HDR is off again since r4, as in the original.
 
@@ -97,19 +96,19 @@ Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 ups
 
 ### Release r5 against r4
 
-2 January 2027, the camera route the launcher tunes with (30 seconds through the city by day), Quality, XeSS. Two runs of each, in the order r4, r5, program only, program only, r5, r4, then the last two rows. WingVIn switches mods off for this benchmark.
+2 January 2027, the camera route the launcher tunes with (30 seconds through the city by day), Quality, XeSS. Two runs of each: first the rows r4, trees at 2 and program only, then the same backwards; after that the last row, r5 twice, and the last row again. WingVIn switches mods off for this benchmark.
 
 | | Rendered FPS | Rendered, 1% low | Frames over 30 ms, of about 1,300 | Most card memory used |
 |---|---|---|---|---|
 | r4 | 45.3, 45.1 | 30.5, 29.5 | 29, 26 | 12,101, 12,156 MB |
-| **r5** | **43.2, 43.6** | **26.5, 24.3** | **101, 88** | **12,222, 12,290 MB** |
+| **r5** | **44.7, 44.0** | **29.5, 28.3** | **25, 47** | **12,272, 12,315 MB** |
 | The program of r5 with the settings of r4 | 44.6, 44.4 | 29.7, 29.9 | 33, 35 | 12,547, 12,548 MB |
-| r5 with `tree_lod_distance = 1` | 44.7, 44.0 | 29.5, 28.3 | 25, 47 | 12,272, 12,315 MB |
-| r5 with `imposter_quality = "medium"` | 43.6, 43.3 | 26.4, 25.0 | 71, 111 | 12,551, 12,553 MB |
+| r5 with `tree_lod_distance = 2` | 43.2, 43.6 | 26.5, 24.3 | 101, 88 | 12,222, 12,290 MB |
+| r5 with `tree_lod_distance = 2` and `imposter_quality = "medium"` | 43.6, 43.3 | 26.4, 25.0 | 71, 111 | 12,551, 12,553 MB |
 
-- **r5 costs about 4% of the frame rate** on this route, and has about three times as many slow frames.
+- **r5 costs about 2% of the frame rate** on this route. Its slow frames stay close to those of r4: the two runs of r5 differ more from each other than from r4.
 - The program itself costs about 1.5%, with slow frames about as rare as in r4.
-- The slow frames come from the trees kept twice as far out. The sharper flat pictures cost nothing that shows here.
+- With the trees kept twice as far out, it costs about 4% and has about three times as many slow frames. That is why they are left as in the original. The sharper flat pictures cost nothing that shows here.
 - The mod's finer models come on top: about 0.5% as published, 1.8% at 2x. These were measured on still views, with the mod on.
 
 ### Versions and settings
@@ -204,7 +203,7 @@ The gain is in stutter when taking aim, not in average speed. Slow frames were c
 
 Four automatic runs of `v0.1.22-r2`, without a crash: three of Rush hour, one of them cut short by the freeze below, and one of 52 aims with the mod, whose four fixes were all in place. The program of r3 and r4 had two runs of the short route and two starts into the title, without a crash or a freeze.
 
-The program of r5 had eight runs of the short route on 2 January 2027 and a session of 10 minutes played by hand, on foot and by car through the city. No crash and no freeze; after loading, the longest frame of that session took 42 ms. Longer sessions, the night and other cards have not been tried.
+The program of r5 had eight runs of the short route on 2 January 2027 and a session of 10 minutes played by hand, on foot and by car through the city, with the trees at 2. No crash and no freeze; after loading, the longest frame of that session took 42 ms. Longer sessions, the night and other cards have not been tried.
 
 **Known: freezes of about 5 seconds.** WingVIn 0.1.22 can stand still for about 5 seconds and then go on, with the original program as well. It happened in 2 of 19 automatic runs here, once with each program, 40 seconds after the start. The driver turns down a block of 16 MB although 2 GB of card memory is free, and the program waits before it takes another place. Players with RX 9000 and RX 7000 cards have reported such freezes to WingVIn (issue 15), some of them longer. They are not fixed yet.
 

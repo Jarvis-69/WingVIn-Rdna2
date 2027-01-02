@@ -19,8 +19,8 @@ hdr = false
 fast_shaders = true
 perf_hud = "off"
 ray_tracing_quality = "console"
-# Trees stay real ones twice as far out (1 to 10; 1 is the original). Set it back to 1 for a steadier frame rate.
-tree_lod_distance = 2
+# Trees: 1 is the original. 2 keeps real ones twice as far out, for about 2% of the frame rate and more slow frames.
+tree_lod_distance = 1
 
 [graphics]
 # Sharper flat pictures for what is farther still (original: "medium").
