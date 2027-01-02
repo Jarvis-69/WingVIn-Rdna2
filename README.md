@@ -44,24 +44,18 @@ Two bundled mods, Villain Wear and Spotify Radio, are left out.
 
 ## Performance
 
-RX 6900 XT, Ryzen 9 5900X, 3440x1440, XeSS 2x, HDR on. Compare figures only within one table.
+RX 6900 XT, Ryzen 9 5900X, 3440x1440, FSR 4 Quality, XeSS 2x, HDR on. The original program and r5 (latest) with the same settings, two runs each, mods off:
 
-**Against the original program**, same settings on both sides:
-
-| | Original | This fork |
+| | Original 0.1.22 | This fork, r5 |
 |---|---|---|
-| Rendered FPS, Rush hour | 45.6 to 46.5 (4 runs) | 45.7, 46.5 (r2) |
-| 1% low, Rush hour | 32.4 to 33.8 | 33.6, 34.3 (r2) |
-| Frames slower than 33 ms when taking aim | 15 of 3,469 | **2 of 3,500** (the mod, on WingVIn 0.1.17) |
+| Rush hour, rendered FPS | 46.5, 46.6 | 45.6, 45.9 |
+| Rush hour, 1% low | 33.5, 34.3 | 32.2, 31.7 |
+| 30 seconds through the city, rendered FPS | 44.9, 45.0 | 44.8, 44.5 |
+| 30 seconds through the city, 1% low | 30.6, 30.2 | 29.8, 27.4 |
 
-- Average speed is the same. The gains are less stutter when aiming and, since r5, a sharper picture far away.
-- The original also draws the launcher's snow behind the title, which cost about 5% in one run. This fork stops it.
-- r5 has not been run directly against the original. It costs about 2% against r4:
-
-| 30 seconds through the city, mods off | Rendered FPS | 1% low |
-|---|---|---|
-| **r5 (latest)** | **44.7, 44.0** | **29.5, 28.3** |
-| r4 | 45.3, 45.1 | 30.5, 29.5 |
+- **r5 is not faster.** The sharper picture far away costs 1 to 2% of the frame rate, and slow frames are about twice as many, though still under 1% in Rush hour.
+- **Less stutter when taking aim**, thanks to the mod: 2 of 3,500 frames slower than 33 ms, against 15 of 3,469 without it (measured on WingVIn 0.1.17).
+- **No launcher snow behind the title**, which cost about 5% in one run. These benchmarks start without the launcher, so they do not show it.
 
 Generated frames come on top. All measurements are in [BENCHMARKS.md](BENCHMARKS.md).
 

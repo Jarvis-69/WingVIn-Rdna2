@@ -1,6 +1,27 @@
 # Benchmarks
 
-Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The tests below use different routes and settings, so compare figures only within one table. The runs of 1 January 2027 (all of 0.1.22, and the second one of 0.1.21) use the settings this fork had up to `v0.1.22-r3`: 3440x1440, HDR and motion blur at 0.5. The runs of 2 January 2027 (r5 against r4) had HDR on and no motion blur. HDR off, as published since r4, has not been benchmarked, nor has any 16:9 screen. The earlier runs had `display.fsr_sharpness` at 0.0 and `display.hdr_peak` at 400.
+Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The tests below use different routes and settings, so compare figures only within one table. The runs of 1 January 2027 (all of 0.1.22, and the second one of 0.1.21) use the settings this fork had up to `v0.1.22-r3`: 3440x1440, HDR and motion blur at 0.5. The runs of 2 January 2027 (r5 against the original and against r4) had HDR on and no motion blur. HDR off, as published since r4, has not been benchmarked, nor has any 16:9 screen. The earlier runs had `display.fsr_sharpness` at 0.0 and `display.hdr_peak` at 400.
+
+## Release r5 against the original program
+
+2 January 2027, the program of r5 and the original 0.1.22 program, both with the settings of r5 and HDR on, Quality, XeSS. Each program had one run to warm up, which is not counted, then the order was original, r5, r5, original. WingVIn switches mods off for both benchmarks.
+
+| | Original 0.1.22 | r5 |
+|---|---|---|
+| **Rush hour**, rendered FPS | 46.5, 46.6 | 45.6, 45.9 |
+| Rendered, 1% low | 33.5, 34.3 | 32.2, 31.7 |
+| Frames over 30 ms, of about 6,900 | 22, 14 | 43, 38 |
+| Longest frame | 41, 36 ms | 37, 55 ms |
+| Most card memory used | 12,361, 12,411 MB | 12,580, 12,697 MB |
+| **30 seconds through the city**, rendered FPS | 44.9, 45.0 | 44.8, 44.5 |
+| Rendered, 1% low | 30.6, 30.2 | 29.8, 27.4 |
+| Frames over 30 ms, of about 1,340 | 18, 18 | 28, 52 |
+| Most card memory used | 12,268, 12,229 MB | 12,356, 12,386 MB |
+
+- **r5 costs 1.7% of the frame rate in Rush hour and 0.7% on the short route.** Its 1% low is about 6% lower in both, and it has about twice as many slow frames.
+- The settings are the same on both sides, so this is the cost of the program alone. What the settings of r5 cost is in the next section.
+- One more Rush hour run of the original is left out: the car hit another one after 116 seconds, which ends the route. The second figure of the original comes from a repeat of it.
+- No crash and no freeze in these eleven runs.
 
 ## Release r5 against r4
 
@@ -32,7 +53,7 @@ Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 ups
 | 0.1.16 | Ultra Quality (2640x1104) | XeSS | 41.6 | 30.1 | 83.3 |
 | 0.1.16 | Ultra Quality (2640x1104) | FSR | 42.5 | not measured | 84.9 |
 
-- The runs with the four fixes were made with the program of `v0.1.22-r2`. Rush hour has not been run with r5: see the section above for what r5 costs.
+- The runs with the four fixes were made with the program of `v0.1.22-r2`. For r5 in Rush hour, see [Release r5 against the original program](#release-r5-against-the-original-program).
 - r2 is level with the original 0.1.22: the four fixes cost nothing, and bring no gain in this benchmark. It is started without the launcher, so it does not show what the snow costs.
 - It renders about as many frames as 0.1.21 and 0.1.17, and is steadier: the 1% low is about 13% higher than in 0.1.21 with the four fixes.
 - The fourth run of the original program came right after a freeze of 5 seconds, see [Stability](#stability).
@@ -111,6 +132,6 @@ The gain is in stutter when taking aim, not in average speed. Slow frames were c
 
 Four automatic runs of `v0.1.22-r2`, without a crash: three of Rush hour, one of them cut short by the freeze below, and one of 52 aims with the mod, whose four fixes were all in place. The program of r3 and r4 had two runs of the short route and two starts into the title, without a crash or a freeze.
 
-The program of r5 had eight runs of the short route on 2 January 2027 and a session of 10 minutes played by hand, on foot and by car through the city, with the trees at 2. No crash and no freeze; after loading, the longest frame of that session took 42 ms. Longer sessions, the night and other cards have not been tried.
+The program of r5 had eleven runs of the short route and two of Rush hour on 2 January 2027, and a session of 10 minutes played by hand, on foot and by car through the city, with the trees at 2. No crash and no freeze; after loading, the longest frame of that session took 42 ms. Longer sessions, the night and other cards have not been tried.
 
 **Known: freezes of about 5 seconds.** WingVIn 0.1.22 can stand still for about 5 seconds and then go on, with the original program as well. It happened in 2 of 19 automatic runs here, once with each program, 40 seconds after the start. The driver turns down a block of 16 MB although 2 GB of card memory is free, and the program waits before it takes another place. Players with RX 9000 and RX 7000 cards have reported such freezes to WingVIn (issue 15), some of them longer. They are not fixed yet.
