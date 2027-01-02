@@ -1,0 +1,295 @@
+From fb151b8a2e0f9f2ba028f2c2b8855916b7e83591 Mon Sep 17 00:00:00 2001
+From: wingvin-rdna2 <local@localhost>
+Date: Sat, 2 Jan 2027 01:37:40 +0100
+Subject: [PATCH] Keep reading textures from farther off after a load, and
+ while the card holds some no longer shown
+
+What a load fills the title's pool with counted as a surge of play: 2 to 3 GB of it stayed free for minutes after each, and textures were sharp no farther off than the title has them. And the card counted as full while 1 to 1.6 GB of it was textures that are no longer shown, which go first.
+---
+ crates/pengvin-game/src/mips/ahead.rs |  42 ++++++---
+ crates/pengvin-game/src/mips/hold.rs  | 117 ++++++++++++++++++++++++--
+ 2 files changed, 139 insertions(+), 20 deletions(-)
+
+diff --git a/crates/pengvin-game/src/mips/ahead.rs b/crates/pengvin-game/src/mips/ahead.rs
+index d4d733bf..1d3c4822 100644
+--- a/crates/pengvin-game/src/mips/ahead.rs
++++ b/crates/pengvin-game/src/mips/ahead.rs
+@@ -29,9 +29,13 @@ const BUSY_READS: u64 = 64 << 20;
+ /// Levels of a texture a second that the reach of an upscaler grows by, and shrinks by.
+ const GROWS: f32 = 0.25;
+ const SHRINKS: f32 = 0.5;
+-/// The pressure up to which it grows, and from which it shrinks.
++/// The pressure of the title's pool up to which it grows, and from which it shrinks.
+ const ROOMY: f32 = 0.5;
+ const FULL: f32 = 0.9;
++/// The same of the card. Its room is mostly textures that are no longer shown, and what is shown goes before those: some
++/// 300 MB of them stay on a card of 16 GB.
++const CARD_ROOMY: f32 = 0.7;
++const CARD_FULL: f32 = 0.95;
+ const TELL_EVERY: Duration = Duration::from_secs(10);
+ 
+ pengvin_core::switch!(
+@@ -75,9 +79,14 @@ struct Seen {
+     zoom: f32,
+     at: [f32; 3],
+     pressure: f32,
++    /// The two it is the larger of: the title's pool, and the card.
++    pool: f32,
++    card: f32,
+     reads: u64,
+     /// So many levels finer than the picture is drawn its textures are read, for the upscaler.
+     finer: f32,
++    /// The world still loads: what is near comes first.
++    loads: bool,
+ }
+ 
+ impl Ahead {
+@@ -110,9 +119,9 @@ impl Ahead {
+     /// choice of its texture streaming has that turned off. So from some way off a surface is coarser than the picture
+     /// has room for, until it is up to three times nearer. Found by LarpSandwich Native (`engine/texture_distance.rs`).
+     fn reach_out(&mut self, since: f32, seen: &Seen) {
+-        let to = if seen.pressure >= FULL {
++        let to = if seen.pool >= FULL || seen.card >= CARD_FULL {
+             0.0
+-        } else if seen.pressure <= ROOMY && seen.reads < BUSY_READS {
++        } else if seen.pool <= ROOMY && seen.card <= CARD_ROOMY && seen.reads < BUSY_READS && !seen.loads {
+             seen.finer
+         } else {
+             self.finer
+@@ -155,13 +164,13 @@ fn look_with(t: &At) {
+         if !(zoom.is_finite() && zoom > 0.0) {
+             return;
+         }
+-        let pressure = hold::pressure(t);
++        let hold::Room { pressure, pool, card, loads, need } = hold::room(t);
+         let finer = if FAR_TEXTURES.on() { (-(t.world_mip_bias)()).clamp(0.0, 2.0) } else { 0.0 };
+-        let seen = Seen { zoom, at: get(viewer + POSITION), pressure, reads: t.layer.reads_in_flight(), finer };
++        let seen = Seen { zoom, at: get(viewer + POSITION), pressure, pool, card, reads: t.layer.reads_in_flight(), finer, loads };
+         let now = Instant::now();
+         // The title's own share, 1 but where a mod has it make up for the upscaler. By the square of the distance, as all of this.
+         let own = get::<f32>(t.addr(g.detail_per_zoom));
+-        let (level, moving, detail) = {
++        let (level, moving, detail, jumped) = {
+             let mut ahead = locked(&t.state.ahead);
+             let level = ahead.step(now, &seen);
+             let detail = own.max((2.0 * ahead.finer).exp2());
+@@ -169,14 +178,18 @@ fn look_with(t: &At) {
+                 ahead.told = Some(now);
+                 let (used, budget) = hold::pool(t);
+                 tracing::info!(
+-                    times = detail.sqrt(), wanted = finer.exp2(), pressure, reads_mib = seen.reads >> 20,
+-                    used_mib = used >> 20, budget_mib = budget >> 20, "streaming: how much farther off textures are sharp"
++                    times = detail.sqrt(), wanted = finer.exp2(), pressure, card, loads, need_mib = need >> 20,
++                    reads_mib = seen.reads >> 20, used_mib = used >> 20, budget_mib = budget >> 20,
++                    "streaming: how much farther off textures are sharp"
+                 );
+             }
+-            (level, ahead.moving(), detail)
++            (level, ahead.moving(), detail, ahead.travelled == Some(now))
+         };
++        if jumped {
++            hold::loads(t, now);
++        }
+         MOVING.store(moving.to_bits(), Ordering::Relaxed);
+-        KEEPS_UP.store(pressure < FULL && seen.reads < BUSY_READS, Ordering::Relaxed);
++        KEEPS_UP.store(pressure < FULL && seen.reads < BUSY_READS && !loads, Ordering::Relaxed);
+         pengvin_probe::tally!(
+             "streaming: detail asked for ahead of an aim, percent",
+             ((level / zoom - 1.0) * 100.0) as u64
+@@ -206,7 +219,7 @@ mod tests {
+     use super::*;
+ 
+     fn seen(pressure: f32, reads: u64) -> Seen {
+-        Seen { zoom: 1.0, at: [0.0; 3], pressure, reads, finer: 1.5 }
++        Seen { zoom: 1.0, at: [0.0; 3], pressure, pool: pressure, card: 0.0, reads, finer: 1.5, loads: false }
+     }
+ 
+     /// After so many seconds of it, at 50 frames a second.
+@@ -223,10 +236,17 @@ mod tests {
+         let there = after(&mut ahead, 2.0, &seen(0.2, 0));
+         assert!((there - 0.5).abs() < 1e-3);
+         assert_eq!(after(&mut ahead, 1.0, &seen(0.2, BUSY_READS)), there, "it waits for the reads");
++        assert_eq!(after(&mut ahead, 1.0, &Seen { loads: true, ..seen(0.2, 0) }), there, "and for the world to load");
+         assert!((after(&mut ahead, 1.0, &seen(0.7, 0)) - 0.5).abs() < 1e-3, "and where it is when memory is half full");
+         assert_eq!(after(&mut ahead, 10.0, &seen(0.2, 0)), 1.5);
+         assert!((after(&mut ahead, 1.0, &seen(1.0, 0)) - 1.0).abs() < 1e-3, "back faster than it came");
+         assert_eq!(after(&mut ahead, 10.0, &seen(1.0, 0)), 0.0, "never below the title's");
++        let card = |card| Seen { card, ..seen(0.2, 0) };
++        assert_eq!(after(&mut ahead, 1.0, &card(0.8)), 0.0);
++        let there = after(&mut ahead, 2.0, &card(0.6));
++        assert!((there - 0.5).abs() < 1e-3, "what is no longer shown makes room on the card");
++        assert_eq!(after(&mut ahead, 1.0, &card(0.9)), there);
++        assert_eq!(after(&mut ahead, 2.0, &card(1.0)), 0.0);
+         ahead.finer = 1.5;
+         ahead.reach_out(0.02, &Seen { finer: 0.0, ..seen(0.2, 0) });
+         assert_eq!(ahead.finer, 0.0, "nothing without an upscaler");
+diff --git a/crates/pengvin-game/src/mips/hold.rs b/crates/pengvin-game/src/mips/hold.rs
+index eb193464..c97239a2 100644
+--- a/crates/pengvin-game/src/mips/hold.rs
++++ b/crates/pengvin-game/src/mips/hold.rs
+@@ -12,16 +12,39 @@ const GIVE_BACK: usize = 20;
+ const SURGE_HALVES: f64 = 60.0;
+ const FLOOR: u64 = 16;
+ const FEWEST: u32 = 8;
++/// A load is over once the pool holds so much of its budget and hardly grows, and after this long at the latest.
++const LOADED: u64 = 4;
++const LOAD_LASTS: Duration = Duration::from_secs(30);
+ 
+ #[derive(Default)]
+ struct Surge {
+     used: VecDeque<u64>,
+     most: f64,
+     sampled: Option<Instant>,
++    /// Since when the world of a start or of a far jump loads. What that fills the pool with says nothing about play: counted,
++    /// it had 2 to 3 GB kept free of 6, and for minutes after each load nothing was held, nor read from farther off.
++    load: Option<Instant>,
+ }
+ 
+ impl Surge {
+-    fn note(&mut self, now: Instant, used: u64) {
++    fn loads(&mut self, now: Instant) {
++        self.load = Some(now);
++        self.used.clear();
++    }
++
++    /// Whether the load goes on, with the least and the latest the pool held lately.
++    fn still_loads(&mut self, now: Instant, low: u64, used: u64, budget: u64) -> bool {
++        let Some(since) = self.load else { return false };
++        let calm = self.used.len() == GIVE_BACK && used - low <= budget / FLOOR && used >= budget / LOADED;
++        if calm || now.duration_since(since) >= LOAD_LASTS {
++            self.load = None;
++            self.used.clear();
++            self.used.push_back(used);
++        }
++        true
++    }
++
++    fn note(&mut self, now: Instant, used: u64, budget: u64) {
+         let since = self.sampled.map(|at| now.duration_since(at));
+         if since.is_some_and(|since| since < SAMPLE_EVERY) {
+             return;
+@@ -33,7 +56,10 @@ impl Surge {
+         self.used.push_back(used);
+         let low = self.used.iter().copied().min().unwrap_or(used);
+         let fade = since.map_or(1.0, |since| 0.5f64.powf(since.as_secs_f64() / SURGE_HALVES));
+-        self.most = (self.most * fade).max((used - low) as f64);
++        self.most *= fade;
++        if !self.still_loads(now, low, used, budget) {
++            self.most = self.most.max((used - low) as f64);
++        }
+     }
+ 
+     fn need(&self, budget: u64) -> u64 {
+@@ -105,15 +131,24 @@ impl Hold {
+         };
+     }
+ 
++    /// What is kept free of the pool for the next rise, like the largest in play lately.
++    fn need(&self, budget: u64) -> u64 {
++        self.surge.need(budget).min(budget / 2).max(1)
++    }
++
+     fn measure(&mut self, now: Instant, used: u64, budget: u64, card: f32) -> f32 {
+-        self.surge.note(now, used);
+-        let need = self.surge.need(budget).min(budget / 2).max(1);
+-        let free = budget.saturating_sub(used);
+-        let pool = need.saturating_mul(2).saturating_sub(free) as f32 / need as f32;
+-        self.pressure = pool.max(card).clamp(0.0, 1.0);
++        self.surge.note(now, used, budget);
++        self.pressure = self.pool(used, budget).max(card).clamp(0.0, 1.0);
+         self.pressure
+     }
+ 
++    /// How full the title's pool is, by that.
++    fn pool(&self, used: u64, budget: u64) -> f32 {
++        let need = self.need(budget);
++        let free = budget.saturating_sub(used);
++        (need.saturating_mul(2).saturating_sub(free) as f32 / need as f32).clamp(0.0, 1.0)
++    }
++
+     fn keeps(&mut self, at: usize) -> bool {
+         let Some(group) = self.groups.get_mut(at) else {
+             return false;
+@@ -149,9 +184,27 @@ pub(super) fn pool(t: &At) -> (u64, u64) {
+     unsafe { (get(t.addr(t.m.globals.pool_used)), get(t.addr(t.m.globals.pool_budget))) }
+ }
+ 
+-pub(super) fn pressure(t: &At) -> f32 {
++pub(super) struct Room {
++    pub pressure: f32,
++    /// The two it is the larger of.
++    pub pool: f32,
++    pub card: f32,
++    /// The world of a start or of a far jump still loads.
++    pub loads: bool,
++    pub need: u64,
++}
++
++pub(super) fn room(t: &At) -> Room {
+     let (used, budget) = pool(t);
+-    locked(&t.state.hold).measure(Instant::now(), used, budget, t.layer.crowding())
++    let mut hold = locked(&t.state.hold);
++    let card = t.layer.crowding();
++    let pressure = hold.measure(Instant::now(), used, budget, card);
++    Room { pressure, pool: hold.pool(used, budget), card, loads: hold.surge.load.is_some(), need: hold.need(budget) }
++}
++
++/// The player started, or jumped far: the pool fills anew.
++pub(super) fn loads(t: &At, now: Instant) {
++    locked(&t.state.hold).surge.loads(now);
+ }
+ 
+ extern "win64" fn group_tier(group: u64) -> u8 {
+@@ -207,3 +260,49 @@ fn held(t: &At, group: usize) -> bool {
+ pub(super) fn calls(m: &Mips) -> [(&'static str, &CallSite, usize); 1] {
+     [("mips.group_tier", &m.group_tier, group_tier as *const () as usize)]
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const MIB: u64 = 1 << 20;
++    const BUDGET: u64 = 6236 * MIB;
++
++    /// Samples the pool every tenth of a second as it goes from `from` to `to` MiB, and gives the last pressure.
++    fn goes(hold: &mut Hold, at: &mut Instant, seconds: u64, from: u64, to: u64) -> f32 {
++        let steps = seconds * 10;
++        (1..=steps).fold(0.0, |_, step| {
++            *at += SAMPLE_EVERY;
++            let used = from as i64 + (to as i64 - from as i64) * step as i64 / steps as i64;
++            hold.measure(*at, used as u64 * MIB, BUDGET, 0.0)
++        })
++    }
++
++    #[test]
++    fn a_load_is_no_surge_of_play() {
++        let (mut hold, mut at) = (Hold::default(), Instant::now());
++        // As it was counted: half a minute after the load there is room for nothing.
++        goes(&mut hold, &mut at, 2, 500, 4000);
++        assert!(goes(&mut hold, &mut at, 30, 4000, 3600) > 0.9);
++        let mut hold = Hold::default();
++        hold.surge.loads(at);
++        goes(&mut hold, &mut at, 2, 500, 4000);
++        assert!(hold.surge.load.is_some(), "it still grows");
++        assert_eq!(goes(&mut hold, &mut at, 3, 4000, 4000), 0.0);
++        assert!(hold.surge.load.is_none(), "it is calm");
++        // A rise in play counts as it did.
++        goes(&mut hold, &mut at, 1, 4000, 5200);
++        assert!(hold.surge.most >= 1100.0 * MIB as f64);
++        assert_eq!(hold.pressure, 1.0);
++    }
++
++    #[test]
++    fn an_empty_pool_has_not_loaded_yet_but_no_load_lasts_for_ever() {
++        let (mut hold, mut at) = (Hold::default(), Instant::now());
++        hold.surge.loads(at);
++        goes(&mut hold, &mut at, 20, 500, 500);
++        assert!(hold.surge.load.is_some());
++        goes(&mut hold, &mut at, 11, 500, 500);
++        assert!(hold.surge.load.is_none());
++    }
++}
+-- 
+2.56.1.windows.1
+

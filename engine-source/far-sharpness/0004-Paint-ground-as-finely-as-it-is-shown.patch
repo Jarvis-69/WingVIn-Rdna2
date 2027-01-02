@@ -1,0 +1,290 @@
+From 9e89e28e86908967a1c3f94d0d9f382569375386 Mon Sep 17 00:00:00 2001
+From: wingvin-rdna2 <local@localhost>
+Date: Sat, 2 Jan 2027 00:32:23 +0100
+Subject: [PATCH 4/5] Paint ground as finely as it is shown
+
+The title adds up to 1.8 levels to ground it paints into pages, as soon as half of them are in use, and has fewer pages than it has numbers for.
+---
+ apps/pengvin/src/pengvin_menu/ultrawide.rs |   5 +
+ apps/pengvin/src/title.rs                  |   8 ++
+ crates/pengvin-game/src/hooks.rs           |   3 +-
+ crates/pengvin-game/src/hooks/effects.rs   |  22 +++-
+ crates/pengvin-game/src/hooks/table.rs     |  12 ++
+ crates/pengvin-game/src/lib.rs             |   1 +
+ crates/pengvin-game/src/painted_ground.rs  | 141 +++++++++++++++++++++
+ 7 files changed, 190 insertions(+), 2 deletions(-)
+ create mode 100644 crates/pengvin-game/src/painted_ground.rs
+
+diff --git a/apps/pengvin/src/pengvin_menu/ultrawide.rs b/apps/pengvin/src/pengvin_menu/ultrawide.rs
+index 8ba5b353..692259fa 100644
+--- a/apps/pengvin/src/pengvin_menu/ultrawide.rs
++++ b/apps/pengvin/src/pengvin_menu/ultrawide.rs
+@@ -299,6 +299,11 @@ pub(super) fn running_scale(boot: &super::Boot) -> Scaling {
+     live_selection().map_or(boot.scaling, |(backend, quality)| choice(backend, quality))
+ }
+ 
++/// The part of the shown picture's width that is drawn.
++pub(crate) fn drawn_part() -> f32 {
++    super::BOOT.get().map_or(1.0, |boot| running_scale(boot).scale())
++}
++
+ pub(crate) fn external_upscaler(boot: Scaling) -> bool {
+     live_selection().map_or(boot, |(backend, quality)| choice(backend, quality)).external.is_some()
+ }
+diff --git a/apps/pengvin/src/title.rs b/apps/pengvin/src/title.rs
+index e5de5293..a8d02a39 100644
+--- a/apps/pengvin/src/title.rs
++++ b/apps/pengvin/src/title.rs
+@@ -1174,6 +1174,14 @@ fn prepare(plan: LaunchPlan<'_>, bytes: Vec<u8>) -> Result<Option<Prepared>> {
+         Some(Err(refused)) => println!("glass          under water it gets the title's black: {refused}"),
+         None => println!("glass          under water it gets the title's black: keeping the scene copy needs the retail build"),
+     }
++    // SAFETY: the retail hook table was checked above, before starting title threads.
++    match hooks.and_then(|h| h.painted_ground).map(|sites| unsafe {
++        pengvin_game::painted_ground::place(base, sites, crate::pengvin_menu::ultrawide::drawn_part)
++    }) {
++        Some(Ok(())) => {}
++        Some(Err(refused)) => println!("ground         painted as coarsely as the title has it: {refused}"),
++        None => println!("ground         painted as coarsely as the title has it: finer needs the retail build"),
++    }
+     if use_slot2 {
+         match slot2_hooks {
+             Some(s) => {
+diff --git a/crates/pengvin-game/src/hooks.rs b/crates/pengvin-game/src/hooks.rs
+index e9edee3d..57abe1ce 100644
+--- a/crates/pengvin-game/src/hooks.rs
++++ b/crates/pengvin-game/src/hooks.rs
+@@ -98,6 +98,7 @@ pub struct Hooks {
+     pub shadows: Option<Shadows>,
+     pub depth_of_field: Option<DepthOfField>,
+     pub glass_scene: Option<GlassScene>,
++    pub painted_ground: Option<PaintedGround>,
+     pub slot2: Option<Slot2>,
+     pub start_heaps: Option<StartHeaps>,
+     pub place_count: Option<PlaceCount>,
+@@ -327,7 +328,7 @@ impl Hooks {
+                 site.entries(group, entry, &mut out);
+             }
+         }
+-        groups!(shadows, tree_lod, depth_of_field, glass_scene, slot2, start_heaps, place_count, title_writes, frame_trace);
++        groups!(shadows, tree_lod, depth_of_field, glass_scene, painted_ground, slot2, start_heaps, place_count, title_writes, frame_trace);
+         out
+     }
+ 
+diff --git a/crates/pengvin-game/src/hooks/effects.rs b/crates/pengvin-game/src/hooks/effects.rs
+index 41e69957..62337a4b 100644
+--- a/crates/pengvin-game/src/hooks/effects.rs
++++ b/crates/pengvin-game/src/hooks/effects.rs
+@@ -1,5 +1,5 @@
+ use super::{Entries, checks};
+-use super::{CallSite, Check, Checks};
++use super::{CallSite, Check, Checks, Function};
+ 
+ #[derive(Debug, Clone, Copy)]
+ pub struct Vignette {
+@@ -68,3 +68,23 @@ impl Checks for GlassScene {
+         (self.default_test, self.default_test_code as &[u8]).entries(group, "default_test", out);
+     }
+ }
++
++/// Ground painted into pages: how many there are, and how fine a level a pixel asks for.
++#[derive(Debug, Clone, Copy)]
++pub struct PaintedGround {
++    /// The call of the function that keeps the quality, which says how many pages there are.
++    pub pages: CallSite,
++    /// Once a frame, from how many pages are in use: what is added to the level.
++    pub weighs: Function,
++    /// How many pages across, and how many down.
++    pub grid: usize,
++    pub in_use: usize,
++    /// How many places the last list named.
++    pub asked: usize,
++    /// The least and the most that is added.
++    pub bounds: usize,
++    /// What is added, as the ground's programs read it.
++    pub number: usize,
++}
++
++checks! { PaintedGround { pages, weighs } ignoring { grid, in_use, asked, bounds, number } }
+diff --git a/crates/pengvin-game/src/hooks/table.rs b/crates/pengvin-game/src/hooks/table.rs
+index d0e7ca22..f5de188a 100644
+--- a/crates/pengvin-game/src/hooks/table.rs
++++ b/crates/pengvin-game/src/hooks/table.rs
+@@ -449,6 +449,18 @@ pub(crate) const HOOKS: &[Hooks] = &[Hooks {
+         default_test: 0x20_5046,
+         default_test_code: &[0x89, 0xF0, 0x83, 0xC8, 0x20, 0x83, 0xF8, 0x2B],
+     }),
++    painted_ground: Some(PaintedGround {
++        pages: call(0x224_3762, &[0xE8, 0xC9, 0x5D, 0x04, 0x01]),
++        // sub rsp, 0x38; vmovaps [rsp+0x20], xmm8; vmovdqa [rsp+0x10], xmm7
++        weighs: function(0xFB_ED90, &[
++            0x48, 0x83, 0xEC, 0x38, 0xC5, 0x78, 0x29, 0x44, 0x24, 0x20, 0xC5, 0xF9, 0x7F, 0x7C, 0x24, 0x10,
++        ]),
++        grid: 0x87A_1158,
++        in_use: 0x87B_2A88,
++        asked: 0x87B_3304,
++        bounds: 0x87B_3308,
++        number: 0x87B_6614,
++    }),
+     slot2: Some(Slot2 {
+         // push r14/rsi/rdi/rbx; sub rsp, 0x28; lea r14, [g_MemPool2Lock]
+         alloc_low: function(0x221_A620, &[
+diff --git a/crates/pengvin-game/src/lib.rs b/crates/pengvin-game/src/lib.rs
+index 35c12b04..7f862eb4 100644
+--- a/crates/pengvin-game/src/lib.rs
++++ b/crates/pengvin-game/src/lib.rs
+@@ -49,6 +49,7 @@ pub mod model_lists;
+ pub mod native_pause;
+ pub mod pad_effects;
+ pub mod page_transitions;
++pub mod painted_ground;
+ pub mod phone_exposure;
+ pub mod phone_navigation;
+ pub mod photo_flash;
+diff --git a/crates/pengvin-game/src/painted_ground.rs b/crates/pengvin-game/src/painted_ground.rs
+new file mode 100644
+index 00000000..3a65d600
+--- /dev/null
++++ b/crates/pengvin-game/src/painted_ground.rs
+@@ -0,0 +1,141 @@
++//! Ground that is painted as finely as the picture is shown.
++//!
++//! Sand, earth and lawns are not put together of their layers in each pixel. The title paints them into pages of 256x256
++//! texels, for the places and levels that pixels asked for (one in each of 240x135 parts of the picture), and keeps
++//! 16x16, 22x22 or 32x32 of them by a quality that no menu has. To the level a pixel asks for a number is added: 0.1
++//! with no page in use, 1.8 once half of them are. With an upscaler every other surface is read a level and a half finer
++//! than the picture is drawn, and the ground up to two levels coarser: a texel of a beach is some three pixels wide.
++//!
++//! Here there are as many pages as the title has a quality for, and the number is a texel for a pixel of the shown
++//! picture. Only as pages run short, or places in the list a frame may ask with, does it rise, slowly, up to the most the
++//! title has.
++//!
++//! What the title does and the way out are LarpSandwich Native's (`engine/ground.rs`, GPL-3.0-or-later).
++
++use std::sync::OnceLock;
++use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
++
++use pengvin_loader::detour::{DetourError, call_site, detour};
++
++use crate::hooks::PaintedGround;
++
++pengvin_core::switch!(
++    FINE_GROUND = "dev.gpu.fine_ground", Always, Live,
++    "Paints sand, earth and lawns as finely as the picture is shown, while there are pages for it."
++);
++
++/// The highest quality the title has numbers for: 32x32 pages.
++const MOST_PAGES: u32 = 2;
++/// So many places fit into the list.
++const LIST: f32 = 510.0;
++/// Up to this part of the pages or the list nothing is held back, and at the second one all is.
++const ROOM: (f32, f32) = (0.5, 1.0);
++/// How much of the way to its new value the number goes in a frame: what it changes comes back some frames later.
++const STEP: f32 = 0.01;
++const TELLS: u32 = 1800;
++
++struct Placed {
++    base: usize,
++    sites: PaintedGround,
++    /// The part of the shown picture's width that is drawn.
++    drawn: fn() -> f32,
++}
++
++static PLACED: OnceLock<Placed> = OnceLock::new();
++static WEIGHS: AtomicUsize = AtomicUsize::new(0);
++/// The number of the last frame, as its bits; none yet where it is no number.
++static NOW: AtomicU32 = AtomicU32::new(u32::MAX);
++static FRAMES: AtomicU32 = AtomicU32::new(0);
++
++/// What is added to the level when `part` of the shown width is drawn, `in_use` of the pages are looked at and `asked` of
++/// a full list. Finer than that nothing could be shown, and coarser than `most` the title never is.
++fn number(part: f32, in_use: f32, asked: f32, least: f32, most: f32) -> f32 {
++    let finest = part.clamp(0.25, 1.0).log2().min(least);
++    let short = ((in_use.max(asked) - ROOM.0) / (ROOM.1 - ROOM.0)).clamp(0.0, 1.0);
++    finest + (most - finest).max(0.0) * short
++}
++
++extern "win64" fn hands_on(quality: u32) {
++    let Some(placed) = PLACED.get() else { return };
++    // SAFETY: the function the title calls here, which takes a quality and keeps it.
++    let keep: extern "win64" fn(u32) = unsafe { std::mem::transmute(placed.base + placed.sites.pages.target()) };
++    keep(if FINE_GROUND.on() { quality.max(MOST_PAGES) } else { quality });
++}
++
++extern "win64" fn weighs() {
++    // SAFETY: `detour` stores the function as it was before the title can reach this.
++    let title: extern "win64" fn() = unsafe { std::mem::transmute(WEIGHS.load(Ordering::Acquire)) };
++    title();
++    let Some(placed) = PLACED.get() else { return };
++    if !FINE_GROUND.on() {
++        NOW.store(u32::MAX, Ordering::Relaxed);
++        return;
++    }
++    let sites = &placed.sites;
++    // SAFETY: aligned variables of the title's image, which in this part of a frame this thread alone writes.
++    let word = |at: usize| unsafe { AtomicU32::from_ptr((placed.base + at) as *mut u32) };
++    let (read, decimal) = (|at| word(at).load(Ordering::Relaxed), |at| f32::from_bits(word(at).load(Ordering::Relaxed)));
++    let (pages, in_use, asked) = (read(sites.grid).saturating_mul(read(sites.grid + 4)), read(sites.in_use), read(sites.asked));
++    let (least, most) = (decimal(sites.bounds), decimal(sites.bounds + 4));
++    if pages == 0 || in_use == 0 || !(least.is_finite() && most.is_finite()) {
++        return;
++    }
++    let wanted = number((placed.drawn)(), in_use as f32 / pages as f32, asked as f32 / LIST, least, most);
++    let before = f32::from_bits(NOW.load(Ordering::Relaxed));
++    let now = if before.is_nan() { wanted } else { before + (wanted - before) * STEP };
++    NOW.store(now.to_bits(), Ordering::Relaxed);
++    let title_s = word(sites.number).swap(now.to_bits(), Ordering::Relaxed);
++    if FRAMES.fetch_add(1, Ordering::Relaxed) % TELLS == 300 {
++        tracing::info!(pages, in_use, asked, level = now, title = f32::from_bits(title_s), "ground: painted pages and what is added to their level");
++    }
++}
++
++/// # Safety
++/// The title's image is mapped at `base`, `sites` were checked in it, and none of its threads runs yet.
++pub unsafe fn place(base: usize, sites: PaintedGround, drawn: fn() -> f32) -> Result<(), DetourError> {
++    PLACED.get_or_init(|| Placed { base, sites, drawn });
++    // SAFETY: the caller's; both hooks have the signatures of what they stand in for.
++    unsafe {
++        detour(base + sites.weighs.rva, sites.weighs.entry, sites.weighs.rip_relative, weighs as *const () as usize, &WEIGHS)?;
++        call_site(base + sites.pages.rva, sites.pages.bytes, hands_on as *const () as usize)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const QUALITY: f32 = 2.0 / 3.0;
++
++    #[test]
++    fn a_texel_is_a_shown_pixel_until_pages_run_short() {
++        let near = |a: f32, b: f32| assert!((a - b).abs() < 2e-3, "{a} is not {b}");
++        let of = |part, in_use, asked| number(part, in_use, asked, 0.1, 1.8);
++        near(of(QUALITY, 0.1, 0.1), -0.585);
++        near(of(QUALITY, 0.5, 0.5), -0.585);
++        near(of(1.0, 0.3, 0.3), 0.0);
++        near(of(QUALITY, 0.75, 0.0), (1.8 - 0.585) / 2.0);
++        near(of(QUALITY, 0.0, 0.75), (1.8 - 0.585) / 2.0);
++        for full in [1.0, 9.0] {
++            near(of(QUALITY, full, full), 1.8);
++        }
++    }
++
++    /// The pages in use fall to a quarter with every level the number rises, and it hears of that some frames later.
++    #[test]
++    fn the_number_comes_to_rest() {
++        for pages in (40..1300).step_by(37) {
++            for late in [2usize, 8, 14, 20] {
++                let mut seen = vec![0.1f32; late];
++                let mut now = 0.1f32;
++                for frame in 0..4000 {
++                    let asked = pages as f32 * 4f32.powf(-seen[frame % late]);
++                    now += (number(QUALITY, (asked * 1.3 / 1024.0).min(1.0), asked / LIST, 0.1, 1.8) - now) * STEP;
++                    seen[frame % late] = now;
++                }
++                let spread = seen.iter().fold(0f32, |s, v| s.max((v - now).abs()));
++                assert!(spread < 0.02, "{pages} pages, {late} frames late: {seen:?}");
++            }
++        }
++    }
++}

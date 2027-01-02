@@ -1,0 +1,526 @@
+From 535f2f692ea343b916afb16e486adc947fb78f69 Mon Sep 17 00:00:00 2001
+From: wingvin-rdna2 <local@localhost>
+Date: Fri, 1 Jan 2027 23:57:14 +0100
+Subject: [PATCH 1/5] Draw a cable thinner than a pixel as thin as it is
+
+Every pixel a cable touches says how much of it the cable covers, in the lowest bits of its depth, and is mixed with what is around the cable before the upscaler. The last frame's cable takes this frame's wind, after LarpSandwich Native.
+---
+ crates/pengvin-gpu/build.rs                 |   1 +
+ crates/pengvin-gpu/src/d3d12x/backend.rs    |   5 +-
+ crates/pengvin-gpu/src/d3d12x/cables.rs     | 233 ++++++++++++++++++--
+ crates/pengvin-gpu/src/d3d12x/mod.rs        |   2 +-
+ crates/pengvin-gpu/src/external.rs          |   3 +-
+ crates/pengvin-gpu/src/external/cables.comp |  84 +++++++
+ crates/pengvin-gpu/src/external/cables.rs   |  48 ++++
+ crates/pengvin-gpu/src/external/steady.rs   |  11 +-
+ crates/pengvin-gpu/src/external/xess.rs     |   2 +-
+ 9 files changed, 364 insertions(+), 25 deletions(-)
+ create mode 100644 crates/pengvin-gpu/src/external/cables.comp
+ create mode 100644 crates/pengvin-gpu/src/external/cables.rs
+
+diff --git a/crates/pengvin-gpu/build.rs b/crates/pengvin-gpu/build.rs
+index b0d1dd11..d53f57e7 100644
+--- a/crates/pengvin-gpu/build.rs
++++ b/crates/pengvin-gpu/build.rs
+@@ -462,6 +462,7 @@ fn builtins(jobs: &mut Vec<Job<'static>>) {
+         ("rt_shadow_composite", "resolve"),
+         ("rt_shadow_composite", "scan"),
+         ("external", "e5b9"),
++        ("external", "cables"),
+         ("external", "hit"),
+         ("external", "materials"),
+         ("external", "layers"),
+diff --git a/crates/pengvin-gpu/src/d3d12x/backend.rs b/crates/pengvin-gpu/src/d3d12x/backend.rs
+index a3f26a41..2cbe055e 100644
+--- a/crates/pengvin-gpu/src/d3d12x/backend.rs
++++ b/crates/pengvin-gpu/src/d3d12x/backend.rs
+@@ -2425,7 +2425,7 @@ impl<'a> Recipe<'a> {
+             .or_else(|| super::hit_cutouts::take_turns(self.id, &self.code))
+             .or_else(|| super::fog_tiles::keep_on_screen(self.id, &self.code))
+             .or_else(|| super::water_detail::keep(self.id, &self.code))
+-            .or_else(|| super::cables::keep_whole(self.id, &self.code))
++            .or_else(|| super::cables::keep_whole(self.id, &self.code, &self.options))
+             .map_or(Program::Title, Program::Corrected);
+     }
+ 
+@@ -2699,7 +2699,8 @@ pub(super) fn shader_options(code: &[u8], stage: HwStage, input: &StageInputs) -
+     options_for(pengvin_shader::spirv::program_id(code), code, stage, input.clone())
+ }
+ 
+-fn options_for(id: u32, code: &[u8], stage: HwStage, input: StageInputs) -> ShaderOptions {
++fn options_for(id: u32, code: &[u8], stage: HwStage, mut input: StageInputs) -> ShaderOptions {
++    super::cables::ask_for_depth(id, code, &mut input);
+     let mut target = shader_target();
+     // A test in front of every pixel is a discard, and an AMD card then writes depth late: only the draws that hide
+     // pixels (`Targets::masked`) pay for it.
+diff --git a/crates/pengvin-gpu/src/d3d12x/cables.rs b/crates/pengvin-gpu/src/d3d12x/cables.rs
+index dcec1e4e..8e0b58a0 100644
+--- a/crates/pengvin-gpu/src/d3d12x/cables.rs
++++ b/crates/pengvin-gpu/src/d3d12x/cables.rs
+@@ -1,38 +1,233 @@
+-//! Power cables. The title draws a thin cable up to half again as wide as it is, and takes pixels back out of it by
+-//! noise that changes every frame. An upscaler gets loose pixels for a cable and makes a frayed rope of them. Here a
+-//! cable keeps its own width and all of its pixels.
++//! Power cables. The title draws a cable up to a pixel wider than it is, takes pixels back out of it by noise that
++//! changes every frame, and lets it fade with distance. An upscaler gets loose pixels for a cable and makes a frayed rope
++//! of them. With all of its pixels a cable thinner than a pixel is a heavy dark line instead, in steps, and lines far away
++//! run into one another. Here a cable keeps its own width, and every pixel it touches says how much of the pixel it
++//! covers. `external::cables` then mixes that pixel with what is around the cable, before the upscaler.
++//!
++//! The cover is in the lowest bits of the pixel's depth, next to a mark: the one thing of a cable that reaches the
++//! upscaler as it was written. They move a cable by a thousandth of its distance at most.
++//!
++//! The title bends a cable of the last frame by another wind than it drew it with, by up to 2.5 cm in the middle of a
++//! span. An upscaler then lays each picture beside the last, and a cable is two strands. Here it has this frame's wind in
++//! both, and moves as the camera moves it. Found by LarpSandwich Native (`tools/pack/src/changes/wires.rs`).
++
++use pengvin_shader::spirv::{ShaderOptions, StageInputs};
++
++use super::raindrops::s_branch;
++
++pengvin_core::switch!(
++    pub(crate) THIN = "dev.gpu.thin_cables", Always, Launch,
++    "Draws a cable thinner than a pixel as thin as it is, not as a line of whole pixels."
++);
++
++/// The bits of a cable's depth that are not depth.
++pub(crate) const MARKED: u32 = 0x1fff;
++/// What tells them from a depth that is only that. Below it is the cover.
++pub(crate) const MARK: u32 = 0xb5 << 5;
++/// The cover of a whole pixel.
++pub(crate) const WHOLE: u32 = 31;
++
++/// Where a word is, the title's word, and ours.
++type Word = (usize, u32, u32);
+ 
+ struct Program {
+     id: u32,
+     bytes: usize,
+-    /// Where a word is, the title's word, and ours.
+-    words: &'static [(usize, u32, u32)],
++    words: &'static [Word],
++    /// Where the last frame's wind is read from: this frame's is 64 bytes in front of it.
++    wind: Word,
+ }
+ 
+-const PROGRAMS: [Program; 2] = [
+-    Program {
+-        id: 0x0940_5c08,
+-        bytes: 1944,
+-        // The pixel goes when its coverage is below the noise: compared with itself, it never is.
+-        words: &[(0xb8, 0x7c02_0b04, 0x7c02_0904)],
+-    },
++/// The half of its width a cable gains at most, in this frame and in the last one: none. Of a straight cable, and of one
++/// whose bends are rounded.
++const MESHES: [Program; 2] = [
+     Program {
+         id: 0x9992_2aa0,
+         bytes: 2712,
+-        // The half of its width a cable gains at most, in this frame and in the last one: none.
+         words: &[(0x574, 0x100e_0ef0, 0x100e_0e80), (0x6f0, 0x1c45_e480, 0x1c45_0080)],
++        wind: (0x5cc, 0xfa00_011c, 0xfa00_00dc),
++    },
++    Program {
++        id: 0x79e1_31ac,
++        bytes: 6808,
++        words: &[(0x724, 0x1044_44f0, 0x1044_4480), (0x8f4, 0x562a_24f0, 0x562a_2480)],
++        wind: (0x7a0, 0xfa00_011c, 0xfa00_00dc),
+     },
+ ];
+ 
+-pub(super) fn keep_whole(id: u32, code: &[u8]) -> Option<Vec<u8>> {
+-    let program = PROGRAMS.iter().find(|p| p.id == id && p.bytes == code.len())?;
++/// The same program twice, for the two meshes.
++const PIXELS: [u32; 2] = [0x0940_5c08, 0x09a6_2e8f];
++const PIXEL_BYTES: usize = 1944;
++/// The pixel goes when its cover is below the noise: compared with itself, it never is.
++const NOISE: Word = (0xb8, 0x7c02_0b04, 0x7c02_0904);
++
++/// Where the program has read its constants, and has neither the place of the pixel nor its noise yet.
++const PLACE: usize = 0x58;
++/// Where it takes the lanes in VCC out of the pixel.
++const DISCARD: usize = 0xbc;
++/// Its first export.
++const EXPORT: usize = 0x6ac;
++/// What it has there.
++const KNOWN: [(usize, u32); 6] = [
++    (PLACE, 0x7e06_0cf9),
++    (PLACE + 4, 0x0005_0602),
++    (NOISE.0, NOISE.1),
++    (DISCARD, 0x8a8a_6a0a),
++    (EXPORT, 0xf800_040f),
++    (EXPORT + 4, 0x8080_0608),
++];
++
++/// `SPI_PS_INPUT_ADDR`: the weights of the pixel's middle and its place, and with them its depth, which comes in front of
++/// the place.
++const INPUTS: u32 = 0x8002;
++const DEPTH_INPUT: u32 = 1 << 10;
++/// `SPI_SHADER_Z_FORMAT`: one word of 32 bits.
++const DEPTH_FORMAT: u32 = 1;
++/// `DB_SHADER_CONTROL`: the program writes its depth.
++const DEPTH_EXPORT: u32 = 1;
++/// The program's own registers, which it all uses, and the four more a wave of 64 takes at a time.
++const VECTORS: [u16; 2] = [32, 36];
++
++const S_NOP: u32 = 0xbf80_0000;
++
++/// In front of the title's code: how much of the pixel the cable covers, and the depth that says so.
++const COVER: &[u32] = &[
++    0x7e40_0302, // v_mov_b32 v32, v2                          the depth
++    0x7e04_0cf9, 0x0004_0603, // v_cvt_f32_u32 v2, v3.word0       the title's: the place of the pixel
++    0x7e06_0cf9, 0x0005_0603, // v_cvt_f32_u32 v3, v3.word1
++    0x0604_04f0, // v_add_f32 v2, 0.5, v2
++    0x0606_06f0, // v_add_f32 v3, 0.5, v3
++    0xc810_1000, // v_interp_p1_f32 v4, v0, attr4.x            across the cable, from one edge, -1, to the other, 1
++    0xc811_1001, // v_interp_p2_f32 v4, v1, attr4.x
++    0x0a0a_08fa, 0xff0c_0004, // v_subrev_f32 v5, v4.quad0, v4
++    0x7e0c_02fa, 0xff0c_5505, // v_mov_b32 v6, v5.quad1           how it changes from pixel to pixel
++    0x7e0a_02fa, 0xff0c_aa05, // v_mov_b32 v5, v5.quad2
++    0x100c_0d06, // v_mul_f32 v6, v6, v6
++    0x560c_0b05, // v_fmac_f32 v6, v5, v5
++    0x7e0c_5d06, // v_rsq_f32 v6, v6                           half the width of the cable, in pixels
++    0xd54b_0105, 0x23c2_0d04, // v_fma_f32 v5, -|v4|, v6, 0.5
++    0x060a_0d05, // v_add_f32 v5, v5, v6                       from the far side of the pixel to the edge
++    0x060c_0d06, // v_add_f32 v6, v6, v6                       and no more than the whole cable
++    0x1e0a_0d05, // v_min_f32 v5, v5, v6
++    0x1e0a_0af2, // v_min_f32 v5, 1.0, v5
++    0x100a_0aff, 0x41f8_0000, // v_mul_f32 v5, 31.0, v5
++    0x060a_0af0, // v_add_f32 v5, 0.5, v5
++    0x7c08_0af2, // v_cmp_gt_f32 vcc, 1.0, v5                  a pixel without any goes
++    0x7e0a_0f05, // v_cvt_u32_f32 v5, v5
++    0x380a_0aff, MARK, // v_or_b32 v5, MARK, v5
++    0xd54a_0020, 0x0482_0aff, MARKED, // v_bfi_b32 v32, MARKED, v5, v32
++];
++/// `exp mrtz, v32, off, off, off`
++const EXPORT_DEPTH: [u32; 2] = [0xf800_0081, 0x8080_8020];
++
++fn word(code: &[u8], at: usize) -> Option<u32> {
++    Some(u32::from_le_bytes(code.get(at..at + 4)?.try_into().ok()?))
++}
++
++fn thins(id: u32, code: &[u8]) -> bool {
++    PIXELS.contains(&id) && code.len() == PIXEL_BYTES && THIN.on() && KNOWN.iter().all(|&(at, known)| word(code, at) == Some(known))
++}
++
++/// What the program of a cable's pixels takes and gives beyond the title's.
++pub(super) fn ask_for_depth(id: u32, code: &[u8], input: &mut StageInputs) {
++    if thins(id, code) && input.wave64 && input.ps_input_addr == INPUTS && input.ps_z_format == 0 && input.vgprs <= VECTORS[1] {
++        input.ps_input_addr |= DEPTH_INPUT;
++        input.ps_z_format = DEPTH_FORMAT;
++        input.db_shader_control |= DEPTH_EXPORT;
++        if input.vgprs != 0 {
++            input.vgprs = VECTORS[1];
++        }
++    }
++}
++
++/// What it adds goes behind the program, which keeps every other instruction where it is.
++fn say_cover(code: &[u8]) -> Option<Vec<u8>> {
++    let mut words: Vec<u32> = code.as_chunks::<4>().0.iter().map(|word| u32::from_le_bytes(*word)).collect();
++    let first_export = [words[EXPORT / 4], words[EXPORT / 4 + 1]];
++    for (at, ours, back) in [(PLACE, COVER, DISCARD), (EXPORT, &[EXPORT_DEPTH, first_export].concat()[..], EXPORT + 8)] {
++        words[at / 4] = s_branch(at / 4, words.len())?;
++        words[at / 4 + 1] = S_NOP;
++        words.extend(ours);
++        words.push(s_branch(words.len(), back / 4)?);
++    }
++    Some(words.iter().flat_map(|word| word.to_le_bytes()).collect())
++}
++
++pub(super) fn keep_whole(id: u32, code: &[u8], options: &ShaderOptions) -> Option<Vec<u8>> {
++    if PIXELS.contains(&id) && code.len() == PIXEL_BYTES {
++        if thins(id, code) && options.ps_input_addr == INPUTS | DEPTH_INPUT && options.ps_z_format == DEPTH_FORMAT {
++            return say_cover(code);
++        }
++        return replaced(code, &[NOISE]);
++    }
++    let mesh = MESHES.iter().find(|p| p.id == id && p.bytes == code.len())?;
++    let whole = replaced(code, mesh.words)?;
++    if THIN.on() { replaced(&whole, &[mesh.wind]) } else { Some(whole) }
++}
++
++fn replaced(code: &[u8], words: &[Word]) -> Option<Vec<u8>> {
+     let mut whole = code.to_vec();
+-    for &(at, title, ours) in program.words {
+-        let word = &mut whole[at..at + 4];
+-        if *word != title.to_le_bytes() {
++    for &(at, title, ours) in words {
++        if word(&whole, at) != Some(title) {
+             return None;
+         }
+-        word.copy_from_slice(&ours.to_le_bytes());
++        whole[at..at + 4].copy_from_slice(&ours.to_le_bytes());
+     }
+     Some(whole)
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// Does nothing, but for the title's words where ours go.
++    fn program() -> Vec<u8> {
++        let mut words = vec![S_NOP; PIXEL_BYTES / 4];
++        for (at, word) in KNOWN {
++            words[at / 4] = word;
++        }
++        *words.last_mut().unwrap() = 0xbf81_0000;
++        words.iter().flat_map(|word| word.to_le_bytes()).collect()
++    }
++
++    #[test]
++    fn a_pixel_says_how_much_of_it_a_cable_covers() {
++        let listing = pengvin_shader::gfx10::decode(&say_cover(&program()).unwrap()).unwrap();
++        let text: Vec<String> = listing.iter().filter(|i| i.words[0] != S_NOP).map(|i| i.text(true)).collect();
++        let quad = |lane| format!("quad_perm:[{lane},{lane},{lane},{lane}] bound_ctrl:1 fi:1");
++        assert_eq!(text, [
++            "s_branch label_0798",
++            "s_andn2_b64 s[10:11], s[10:11], vcc",
++            "s_branch label_0824",
++            "s_endpgm",
++            "v_mov_b32 v32, v2",
++            "v_cvt_f32_u32 v2, v3 src0_sel:WORD_0",
++            "v_cvt_f32_u32 v3, v3 src0_sel:WORD_1",
++            "v_add_f32 v2, 0.5, v2",
++            "v_add_f32 v3, 0.5, v3",
++            "v_interp_p1_f32 v4, v0, attr4.x",
++            "v_interp_p2_f32 v4, v1, attr4.x",
++            &format!("v_subrev_f32 v5, v4, v4 {}", quad(0)),
++            &format!("v_mov_b32 v6, v5 {}", quad(1)),
++            &format!("v_mov_b32 v5, v5 {}", quad(2)),
++            "v_mul_f32 v6, v6, v6",
++            "v_fmac_f32 v6, v5, v5",
++            "v_rsq_f32 v6, v6",
++            "v_fma_f32 v5, -abs(v4), v6, 0.5",
++            "v_add_f32 v5, v5, v6",
++            "v_add_f32 v6, v6, v6",
++            "v_min_f32 v5, v5, v6",
++            "v_min_f32 v5, 1.0, v5",
++            "v_mul_f32 v5, lit(0x41f80000), v5",
++            "v_add_f32 v5, 0.5, v5",
++            "v_cmp_gt_f32 vcc, 1.0, v5",
++            "v_cvt_u32_f32 v5, v5",
++            "v_or_b32 v5, lit(0x000016a0), v5",
++            "v_bfi_b32 v32, lit(0x00001fff), v5, v32",
++            "s_branch label_00BC",
++            "exp mrtz, v32, off, off, off",
++            "exp mrt0, v8, v8, v6, v6 compr",
++            "s_branch label_06B4",
++        ]);
++    }
++}
+\ No newline at end of file
+diff --git a/crates/pengvin-gpu/src/d3d12x/mod.rs b/crates/pengvin-gpu/src/d3d12x/mod.rs
+index b17a80ee..6934c26c 100644
+--- a/crates/pengvin-gpu/src/d3d12x/mod.rs
++++ b/crates/pengvin-gpu/src/d3d12x/mod.rs
+@@ -22,7 +22,7 @@ pub mod marks;
+ pub(crate) mod capture;
+ mod c2;
+ pub use c2::{SunMaps, configure_sun_maps};
+-mod cables;
++pub(crate) mod cables;
+ pub mod cloud_detail;
+ pub mod command_stats;
+ pub(crate) mod compiler;
+diff --git a/crates/pengvin-gpu/src/external.rs b/crates/pengvin-gpu/src/external.rs
+index 9a565c84..9b4657ee 100644
+--- a/crates/pengvin-gpu/src/external.rs
++++ b/crates/pengvin-gpu/src/external.rs
+@@ -10,6 +10,7 @@ use crate::object::This;
+ use crate::vk::NativeImage;
+ use crate::vk::ffi::*;
+ 
++mod cables;
+ pub mod camera;
+ mod car_paint;
+ pub mod capture;
+@@ -395,7 +396,7 @@ pub fn upscale(
+         let (color_source, color, color_repaired) = match lights {
+             Some(lights) => {
+                 let hair = if fsr4 { steady::Hair::of(&color_source, depth.image, motion.image) } else { None };
+-                lights.record(cmd, hair)?;
++                lights.record(cmd, hair, &depth_source)?;
+                 let color = image(&handle(&lights.steadied), FFX_R16G16B16A16_FLOAT, 0);
+                 (lights.steadied, color, lights.sanitized)
+             }
+diff --git a/crates/pengvin-gpu/src/external/cables.comp b/crates/pengvin-gpu/src/external/cables.comp
+new file mode 100644
+index 00000000..e25b026f
+--- /dev/null
++++ b/crates/pengvin-gpu/src/external/cables.comp
+@@ -0,0 +1,84 @@
++#version 450
++#extension GL_EXT_samplerless_texture_functions : require
++layout(local_size_x = 8, local_size_y = 8) in;
++layout(binding = 0) uniform texture2D depth;
++layout(binding = 1) uniform texture2D exposure;
++layout(binding = 2, rgba16f) uniform image2D colour;
++layout(push_constant) uniform Push {
++    uint marked;
++    uint mark;
++    float whole;
++    uint paint;
++};
++
++const vec3 LUMA = vec3(0.2125, 0.7154, 0.0721);
++// As with the lights: what the title shows as white is one.
++const float EXPOSED = 1024.0 / 9.6 / 4.0;
++// Nearer by this much is in front of the cable. Its own depth is off by a thousandth.
++const float IN_FRONT = 1.004;
++const int BESIDE = 3;
++const int FAR = 16;
++
++float depth_at(ivec2 q) {
++    return texelFetch(depth, q, 0).x;
++}
++
++// A pixel of a cable says so in the lowest bits of its depth, and how much of it the cable covers below that.
++bool cable(float z) {
++    uint bits = floatBitsToUint(z) & marked;
++    return bits >= mark && bits <= mark + uint(whole);
++}
++
++vec4 sum = vec4(0.0);
++float white;
++
++// A light next to a cable would shine through all of it.
++void add(ivec2 q, float near) {
++    vec3 c = imageLoad(colour, q).rgb;
++    float weight = near / (1.0 + white * max(dot(c, LUMA), 0.0));
++    sum += vec4(c, 1.0) * weight;
++}
++
++void main() {
++    ivec2 p = ivec2(gl_GlobalInvocationID.xy), last = imageSize(colour) - 1;
++    if (any(greaterThan(p, last))) return;
++    float z = depth_at(p);
++    if (!cable(z)) return;
++    float cover = float((floatBitsToUint(z) & marked) - mark) / whole;
++    // One over its distance, so more is nearer.
++    float front = z * IN_FRONT;
++    white = texelFetch(exposure, ivec2(0), 0).x * EXPOSED;
++    if (!(white < 1e30)) white = 0.0;
++    bool alone = true;
++    for (int y = -BESIDE; y <= BESIDE; ++y) {
++        for (int x = -BESIDE; x <= BESIDE; ++x) {
++            ivec2 q = p + ivec2(x, y);
++            if (x == 0 && y == 0 || any(lessThan(q, ivec2(0))) || any(greaterThan(q, last))) continue;
++            float there = depth_at(q);
++            if (cable(there)) {
++                if (max(abs(x), abs(y)) == 1) alone = false;
++                continue;
++            }
++            float away = float(x * x + y * y);
++            if (there <= front) add(q, 1.0 / (away * away));
++        }
++    }
++    // No cable is a single pixel: these bits are a depth that happens to have them.
++    if (alone || cover >= 1.0) return;
++    // Amid other cables what is behind them is farther away.
++    for (int far = BESIDE + 1; far <= FAR && sum.w == 0.0; ++far) {
++        for (int y = -1; y <= 1; ++y) {
++            for (int x = -1; x <= 1; ++x) {
++                ivec2 q = p + far * ivec2(x, y);
++                if (x == 0 && y == 0 || any(lessThan(q, ivec2(0))) || any(greaterThan(q, last))) continue;
++                float there = depth_at(q);
++                if (!cable(there) && there <= front) add(q, 1.0);
++            }
++        }
++    }
++    if (sum.w == 0.0) return;
++    vec4 own = imageLoad(colour, p);
++    own.rgb = mix(sum.rgb / sum.w, own.rgb, cover);
++    if (paint != 0u) own.rgb = vec3(1.0, 0.0, 1.0) * cover / max(white, 1e-6);
++    imageStore(colour, p, own);
++}
+diff --git a/crates/pengvin-gpu/src/external/cables.rs b/crates/pengvin-gpu/src/external/cables.rs
+new file mode 100644
+index 00000000..21556458
+--- /dev/null
++++ b/crates/pengvin-gpu/src/external/cables.rs
+@@ -0,0 +1,48 @@
++//! Cables thinner than a pixel. `d3d12x::cables` has every pixel a cable touches drawn, and how much of it the cable covers
++//! written into the lowest bits of its depth. Here such a pixel is mixed with what is around the cable by that much, as if
++//! the cable had been laid over it. So a cable far away is as faint as it should be, without steps and without gaps, and
++//! the upscaler has nothing to guess.
++
++use std::sync::{Arc, OnceLock};
++
++use crate::d3d12x::cables::{MARK, MARKED, WHOLE};
++use crate::d3d12x::{backend, sync};
++use crate::vk::NativeImage;
++use crate::vk::compute::Storage;
++use crate::vk::ffi::*;
++
++const GROUP: u32 = 8;
++const SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/cables.raw.spv"));
++
++type Pass = Storage<3, 0, 4, 2>;
++
++pengvin_core::switch!(
++    PAINT = "dev.gpu.paint_cables", Never, Live,
++    "Paints every cable that is mixed with what is around it.",
++    tool
++);
++
++/// Mixes the cables of `colour`, an image of ours that `target` writes, drawn with `depth`.
++pub(super) fn record(
++    cmd: VkCommandBuffer,
++    depth: &Arc<NativeImage>,
++    exposure: &Arc<NativeImage>,
++    colour: &Arc<NativeImage>,
++    target: VkImageView,
++) -> Result<(), String> {
++    let (d, size) = (&depth.desc, [colour.desc.width, colour.desc.height]);
++    let view = depth.depth_view.unwrap_or(depth.default_view);
++    if [d.width, d.height] != size || d.samples > 1 || view == 0 || depth.effective_usage & VK_IMAGE_USAGE_SAMPLED_BIT == 0 {
++        static REFUSED: std::sync::Once = std::sync::Once::new();
++        REFUSED.call_once(|| tracing::warn!(depth = ?[d.width, d.height], colour = ?size, samples = d.samples, "cables: not mixed with what is around them"));
++        return Ok(());
++    }
++    let ctx = backend::get().ok_or("no Vulkan backend")?.ctx;
++    static PASS: OnceLock<Result<Pass, String>> = OnceLock::new();
++    let pass = PASS.get_or_init(|| Pass::new(ctx, SPV, "thin cables").map_err(|why| why.to_string())).as_ref().map_err(Clone::clone)?;
++    let push = [MARKED, MARK, (WHOLE as f32).to_bits(), PAINT.on().into()];
++    unsafe { pass.dispatch(cmd, [view, exposure.default_view, target], [], push, [size[0].div_ceil(GROUP), size[1].div_ceil(GROUP), 1]) };
++    sync::memory_barrier(cmd);
++    sync::hold(cmd, Arc::clone(depth));
++    Ok(())
++}
+diff --git a/crates/pengvin-gpu/src/external/steady.rs b/crates/pengvin-gpu/src/external/steady.rs
+index 63365f12..e9903916 100644
+--- a/crates/pengvin-gpu/src/external/steady.rs
++++ b/crates/pengvin-gpu/src/external/steady.rs
+@@ -70,7 +70,16 @@ impl Lights {
+         Some(Self { color: Arc::clone(color), exposure: Arc::clone(exposure), steadied, target, sanitized: sanitize })
+     }
+ 
+-    pub(super) fn record(&self, cmd: VkCommandBuffer, hair: Option<Hair>) -> Result<(), String> {
++    /// With the cables drawn with `depth`, which an upscaler cannot hold steady either.
++    pub(super) fn record(&self, cmd: VkCommandBuffer, hair: Option<Hair>, depth: &Arc<NativeImage>) -> Result<(), String> {
++        self.steady(cmd, hair)?;
++        if !crate::d3d12x::cables::THIN.on() {
++            return Ok(());
++        }
++        super::cables::record(cmd, depth, &self.exposure, &self.steadied, self.target)
++    }
++
++    fn steady(&self, cmd: VkCommandBuffer, hair: Option<Hair>) -> Result<(), String> {
+         let ctx = backend::get().ok_or("no Vulkan backend")?.ctx;
+         let d = &self.steadied.desc;
+         let groups = [d.width.div_ceil(GROUP), d.height.div_ceil(GROUP), 1];
+diff --git a/crates/pengvin-gpu/src/external/xess.rs b/crates/pengvin-gpu/src/external/xess.rs
+index 60d132b0..de0d9fb4 100644
+--- a/crates/pengvin-gpu/src/external/xess.rs
++++ b/crates/pengvin-gpu/src/external/xess.rs
+@@ -126,7 +126,7 @@ pub fn record(
+     let provider = crate::upscaler::Provider::Xess as u32;
+     list::record_foreign(list.cast::<crate::object::Object>() as This, *b"UPSC", provider, |cmd| {
+         if let Some(lights) = &lights {
+-            lights.record(cmd, None)?;
++            lights.record(cmd, None, &depth)?;
+         }
+         sync::hold(cmd, (color, motion, depth, destination, out.clone()));
+         transition(

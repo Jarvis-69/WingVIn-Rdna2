@@ -1,0 +1,64 @@
+From 488c9587875f2d54fd45ed5732c5dc865c766710 Mon Sep 17 00:00:00 2001
+From: wingvin-rdna2 <local@localhost>
+Date: Sat, 2 Jan 2027 00:32:23 +0100
+Subject: [PATCH 5/5] Count how far off textures are sharp from what is asked
+ for already
+
+A mod can have the title make up for the upscaler itself; the two multiplied.
+---
+ crates/pengvin-game/src/mips/ahead.rs | 19 +++++++++++--------
+ 1 file changed, 11 insertions(+), 8 deletions(-)
+
+diff --git a/crates/pengvin-game/src/mips/ahead.rs b/crates/pengvin-game/src/mips/ahead.rs
+index fb2c73a4..d4d733bf 100644
+--- a/crates/pengvin-game/src/mips/ahead.rs
++++ b/crates/pengvin-game/src/mips/ahead.rs
+@@ -159,18 +159,21 @@ fn look_with(t: &At) {
+         let finer = if FAR_TEXTURES.on() { (-(t.world_mip_bias)()).clamp(0.0, 2.0) } else { 0.0 };
+         let seen = Seen { zoom, at: get(viewer + POSITION), pressure, reads: t.layer.reads_in_flight(), finer };
+         let now = Instant::now();
+-        let (level, moving, farther) = {
++        // The title's own share, 1 but where a mod has it make up for the upscaler. By the square of the distance, as all of this.
++        let own = get::<f32>(t.addr(g.detail_per_zoom));
++        let (level, moving, detail) = {
+             let mut ahead = locked(&t.state.ahead);
+             let level = ahead.step(now, &seen);
++            let detail = own.max((2.0 * ahead.finer).exp2());
+             if finer > 0.0 && ahead.told.is_none_or(|told| now.duration_since(told) >= TELL_EVERY) {
+                 ahead.told = Some(now);
+                 let (used, budget) = hold::pool(t);
+                 tracing::info!(
+-                    times = ahead.finer.exp2(), wanted = finer.exp2(), pressure, reads_mib = seen.reads >> 20,
++                    times = detail.sqrt(), wanted = finer.exp2(), pressure, reads_mib = seen.reads >> 20,
+                     used_mib = used >> 20, budget_mib = budget >> 20, "streaming: how much farther off textures are sharp"
+                 );
+             }
+-            (level, ahead.moving(), ahead.finer.exp2())
++            (level, ahead.moving(), detail)
+         };
+         MOVING.store(moving.to_bits(), Ordering::Relaxed);
+         KEEPS_UP.store(pressure < FULL && seen.reads < BUSY_READS, Ordering::Relaxed);
+@@ -181,9 +184,8 @@ fn look_with(t: &At) {
+         if level > zoom {
+             put(viewer + REACH, level / get::<f32>(t.addr(g.zoom_per_reach)));
+         }
+-        if level > zoom || farther > 1.0 {
+-            // By the square of the distance.
+-            put(viewer + DETAIL, level * get::<f32>(t.addr(g.detail_per_zoom)) * farther * farther);
++        if level > zoom || detail > own {
++            put(viewer + DETAIL, level * detail);
+         }
+     }
+ }
+@@ -218,8 +220,9 @@ mod tests {
+     #[test]
+     fn textures_reach_as_far_as_the_upscaler_shows_them_while_there_is_room() {
+         let mut ahead = Ahead::default();
+-        assert!((after(&mut ahead, 2.0, &seen(0.2, 0)) - 0.5).abs() < 1e-3);
+-        assert_eq!(after(&mut ahead, 1.0, &seen(0.2, BUSY_READS)), ahead.finer, "it waits for the reads");
++        let there = after(&mut ahead, 2.0, &seen(0.2, 0));
++        assert!((there - 0.5).abs() < 1e-3);
++        assert_eq!(after(&mut ahead, 1.0, &seen(0.2, BUSY_READS)), there, "it waits for the reads");
+         assert!((after(&mut ahead, 1.0, &seen(0.7, 0)) - 0.5).abs() < 1e-3, "and where it is when memory is half full");
+         assert_eq!(after(&mut ahead, 10.0, &seen(0.2, 0)), 1.5);
+         assert!((after(&mut ahead, 1.0, &seen(1.0, 0)) - 1.0).abs() < 1e-3, "back faster than it came");

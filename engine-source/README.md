@@ -1,6 +1,6 @@
-# WingVIn 0.1.22 with five fixes from PengVIn
+# WingVIn 0.1.22 with five fixes from PengVIn, and sharper far away
 
-`WingVIn.exe` of this fork is built from WingVIn 0.1.22 (commit `fbc70cfd`) and two patches: `pengvin-fixes-for-0.1.22.patch` (the first four fixes) and `launcher-snow.patch` (the fifth). The other program files are those of the official 0.1.22 package.
+`WingVIn.exe` of this fork is built from WingVIn 0.1.22 (commit `fbc70cfd`) and eight patches: `pengvin-fixes-for-0.1.22.patch` (the first four fixes), `launcher-snow.patch` (the fifth) and the six in `far-sharpness`. The other program files are those of the official 0.1.22 package.
 
 | Fix | From PengVIn | What it does |
 |---|---|---|
@@ -9,6 +9,19 @@
 | Real frames reach the screen sooner | patch `8c9e9535fa63` | With 2x frame generation, the work a real frame waits behind is cut into three pieces instead of two. 0.1.22 also copies frames to the screen ahead of time, and no gain was measured on top of that |
 | Frame generation comes back | patch `6ec068915a6e` | When the card is full for a moment, frame generation pauses for 30 frames instead of stopping until the next start |
 | The launcher's snow stops | commit `9f5ee179f`, adapted | The snow of the Christmas theme is not drawn while the title runs. In WingVIn 0.1.22 only the clock of the lights stopped |
+
+The six patches in `far-sharpness`, new in `v0.1.22-r5`:
+
+| Patch | What it does | Switches, under `[dev]` in `config.toml` |
+|---|---|---|
+| 0001 | A cable thinner than a pixel is drawn as thin as it is | `gpu.thin_cables` |
+| 0002 | Sharp textures are loaded from farther off, and kept at speed | `gpu.far_textures`, `gpu.textures_at_speed` |
+| 0003 | Haze no longer replaces the picture by a smoothed one; distant ground and surfaces seen at a slant are read as sharply as the rest | `gpu.clear_haze`, `gpu.sharp_ground`, `gpu.sharp_slants` |
+| 0004 | Sand, earth and lawns are painted as finely as they are shown | `gpu.fine_ground` |
+| 0005 | Textures are not sharpened twice when a mod does it already | none |
+| 0006 | The reach of 0002 comes back soon after a load, and while the card holds textures that are no longer shown | none of its own (`gpu.far_textures`) |
+
+The haze, the wind in the cables and part of the textures come from LarpSandwich Native; textures at speed also from Vodka.
 
 The third piece can be switched off for a test: set the environment variable `PENGVIN_TEST_REAL_PIECES=2` before the program starts.
 
@@ -28,6 +41,7 @@ cd wingvin
 git checkout fbc70cfd
 git am path\to\engine-source\pengvin-fixes-for-0.1.22.patch
 git am path\to\engine-source\launcher-snow.patch
+git am (Get-ChildItem path\to\engine-source\far-sharpness\*.patch).FullName
 
 $env:CC_x86_64_pc_windows_msvc = "clang-cl"
 $env:CXX_x86_64_pc_windows_msvc = "clang-cl"
@@ -39,7 +53,7 @@ $env:CARGO_TARGET_DIR = "C:\build\recording"
 cargo build --release --locked --target x86_64-pc-windows-msvc -p pengvin
 ```
 
-Copy `C:\build\recording\x86_64-pc-windows-msvc\release\pengvin.exe` over `WingVIn.exe` in a copy of this folder. In that copy, run what was recorded for this release, one after the other. Both close by themselves:
+Copy `C:\build\recording\x86_64-pc-windows-msvc\release\pengvin.exe` over `WingVIn.exe` in a copy of this folder. In that copy, run what was recorded for `v0.1.22-r2`, one after the other. Both close by themselves:
 
 ```powershell
 .\WingVIn.exe benchmark --allow-fg
@@ -58,7 +72,7 @@ cargo build --release --locked --target x86_64-pc-windows-msvc -p pengvin
 
 The program is `C:\build\program\x86_64-pc-windows-msvc\release\pengvin.exe`; copy it over `WingVIn.exe`. The release also had `--remap-path-prefix`, which only takes the folders of the build PC out of the file.
 
-Record again after a change to the engine: a change of 12 lines made the compiler drop the profile of 480 functions. `launcher-snow.patch` came after the recording, and the program of `v0.1.22-r3` uses the profile of `v0.1.22-r2`: the compiler dropped the profile of 18 more functions, all of them in the launcher's window.
+Record again after a change to the engine: a change of 12 lines made the compiler drop the profile of 480 functions. `launcher-snow.patch` came after the recording, and the program of `v0.1.22-r3` uses the profile of `v0.1.22-r2`: the compiler dropped the profile of 18 more functions, all of them in the launcher's window. `v0.1.22-r5` uses that profile too, and the compiler dropped it for 834 functions. With the same settings its 1% low was level with `v0.1.22-r4`, so it was not recorded again.
 
 The mod in `mod-source` has its own `build.ps1`.
 
