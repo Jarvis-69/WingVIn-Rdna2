@@ -44,9 +44,21 @@ Two bundled mods, Villain Wear and Spotify Radio, are left out.
 
 ## Performance
 
-RX 6900 XT, Ryzen 9 5900X, 3440x1440, FSR 4 Quality, XeSS 2x, HDR on, mods off. Two runs each of 30 seconds through the city:
+RX 6900 XT, Ryzen 9 5900X, 3440x1440, XeSS 2x, HDR on. Compare figures only within one table.
 
-| | Rendered FPS | 1% low |
+**Against the original program**, same settings on both sides:
+
+| | Original | This fork |
+|---|---|---|
+| Rendered FPS, Rush hour | 45.6 to 46.5 (4 runs) | 45.7, 46.5 (r2) |
+| 1% low, Rush hour | 32.4 to 33.8 | 33.6, 34.3 (r2) |
+| Frames slower than 33 ms when taking aim | 15 of 3,469 | **2 of 3,500** (the mod, on WingVIn 0.1.17) |
+
+- Average speed is the same. The gains are less stutter when aiming and, since r5, a sharper picture far away.
+- The original also draws the launcher's snow behind the title, which cost about 5% in one run. This fork stops it.
+- r5 has not been run directly against the original. It costs about 2% against r4:
+
+| 30 seconds through the city, mods off | Rendered FPS | 1% low |
 |---|---|---|
 | **r5 (latest)** | **44.7, 44.0** | **29.5, 28.3** |
 | r4 | 45.3, 45.1 | 30.5, 29.5 |
