@@ -1,0 +1,719 @@
+From de066a75c37211c85dec56779fb8dd40348ca616 Mon Sep 17 00:00:00 2001
+From: fork <fork@localhost>
+Date: Sat, 2 Jan 2027 04:30:26 +0100
+Subject: [PATCH 10/11] Take less of the card for the ray tracing structures
+ the title loads
+
+They lie in a pool of 16 MiB slabs that go back only once empty: 1,216 MiB stood for the 602 to 1,015 that were used, in 100 minutes of play. What comes now goes into the fullest slabs (dev.gpu.rt_fill_slabs), and thin ones are moved out of before the card runs short, one in two seconds. And on RDNA 2 each is moved into one of its compacted size (dev.gpu.rt_compact_loaded): the driver makes them as large as their triangles might have needed.
+---
+ .../pengvin-gpu/src/host_rt/compact_tests.rs  | 326 ++++++++++++++++++
+ crates/pengvin-gpu/src/host_rt/mod.rs         |  78 ++++-
+ crates/pengvin-gpu/src/host_rt/pool.rs        |  93 +++--
+ crates/pengvin-gpu/src/host_rt/switches.rs    |   2 +
+ 4 files changed, 463 insertions(+), 36 deletions(-)
+ create mode 100644 crates/pengvin-gpu/src/host_rt/compact_tests.rs
+
+diff --git a/crates/pengvin-gpu/src/host_rt/compact_tests.rs b/crates/pengvin-gpu/src/host_rt/compact_tests.rs
+new file mode 100644
+index 00000000..69ea51ee
+--- /dev/null
++++ b/crates/pengvin-gpu/src/host_rt/compact_tests.rs
+@@ -0,0 +1,326 @@
++//! Structures the title loads, moved on the card itself: into ones of their compacted size, and out of a thin slab.
++
++use pengvin_core::paths::Place;
++
++use super::*;
++use crate::compile_glsl;
++use crate::settings::{self, Settings};
++use crate::vk::harness::{Held, Runner, Seen};
++use crate::vk::{VkBufferAlloc, VkContext, VkError};
++
++const TRACE: &str = r#"#version 460
++#extension GL_EXT_ray_query : require
++layout(local_size_x = 64) in;
++layout(binding = 0) uniform accelerationStructureEXT scene;
++layout(binding = 1, std430) buffer Log { uvec4 seen[]; };
++uint state;
++float next() {
++    state ^= state << 13; state ^= state >> 17; state ^= state << 5;
++    return float(state >> 8) / 16777216.0;
++}
++void main() {
++    uint k = gl_GlobalInvocationID.x;
++    state = k * 2654435769u + 1u;
++    vec3 from = vec3(next(), next(), next()) * vec3(vec2(COLUMNS, ROWS) * 9.0, 8.0) - vec3(4.5, 4.5, 4.0);
++    vec3 to = vec3(from.xy + (vec2(next(), next()) - 0.5) * 12.0, next() * 2.0 - 1.0);
++    rayQueryEXT q;
++    rayQueryInitializeEXT(q, scene, gl_RayFlagsOpaqueEXT, 0xff, from, 0.0, normalize(to - from), 400.0);
++    while (rayQueryProceedEXT(q)) {}
++    bool hit = rayQueryGetIntersectionTypeEXT(q, true) == gl_RayQueryCommittedIntersectionTriangleEXT;
++    seen[k] = hit
++        ? uvec4(rayQueryGetIntersectionInstanceCustomIndexEXT(q, true), rayQueryGetIntersectionPrimitiveIndexEXT(q, true),
++                floatBitsToUint(rayQueryGetIntersectionTEXT(q, true)), 1u)
++        : uvec4(0u);
++}
++"#;
++const RAYS: usize = 1 << 17;
++
++struct Rng(u32);
++
++impl Rng {
++    fn next(&mut self) -> f32 {
++        self.0 ^= self.0 << 13;
++        self.0 ^= self.0 >> 17;
++        self.0 ^= self.0 << 5;
++        (self.0 >> 8) as f32 / 16_777_216.0
++    }
++}
++
++type Mesh = (Vec<[f32; 3]>, Vec<[u32; 3]>);
++
++/// Ground: a bent sheet.
++fn sheet(side: usize) -> Mesh {
++    let at = |k: usize| k as f32 / side as f32 * 2.0 - 1.0;
++    let corners = (0..=side).flat_map(|r| (0..=side).map(move |c| [at(c), at(r), 0.25 * (at(c) * 2.0).sin() * (at(r) * 2.0).cos()])).collect();
++    let row = side as u32 + 1;
++    let squares = (0..side as u32).flat_map(|r| (0..side as u32).map(move |c| r * row + c));
++    (corners, squares.flat_map(|i| [[i, i + 1, i + row], [i + 1, i + row + 1, i + row]]).collect())
++}
++
++/// Things of a town: boxes of every size and turn.
++fn boxes(count: usize, rng: &mut Rng) -> Mesh {
++    let (mut corners, mut triangles) = (Vec::new(), Vec::new());
++    for _ in 0..count {
++        let first = corners.len() as u32;
++        let middle: [f32; 3] = std::array::from_fn(|_| rng.next() * 2.0 - 1.0);
++        let half: [f32; 3] = std::array::from_fn(|_| 0.01 + 0.15 * rng.next() * rng.next());
++        for k in 0..8 {
++            corners.push(std::array::from_fn(|axis| middle[axis] + if k >> axis & 1 == 1 { half[axis] } else { -half[axis] }));
++        }
++        for [a, b, c, d] in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]] {
++            triangles.extend([[first + a, first + b, first + c], [first + a, first + c, first + d]]);
++        }
++    }
++    (corners, triangles)
++}
++
++/// Sizes as the title loads them: 780 triangles on average, and most have fewer.
++fn town(count: usize, rng: &mut Rng) -> Vec<Mesh> {
++    let mut meshes: Vec<Mesh> = (0..count)
++        .map(|k| {
++            let size = 2.0f32.powf(rng.next() * 4.0 + rng.next() * 4.5);
++            if k % 3 == 0 { sheet((size * 4.0).sqrt().ceil() as usize) } else { boxes(size.ceil() as usize, rng) }
++        })
++        .collect();
++    meshes.sort_by_key(|mesh| mesh.1.len());
++    meshes
++}
++
++fn bytes<T: Copy>(all: &[T]) -> &[u8] {
++    unsafe { std::slice::from_raw_parts(all.as_ptr().cast::<u8>(), std::mem::size_of_val(all)) }
++}
++
++fn loaded(at: u64, mesh: &Mesh, corners: u64, triangles: u64) -> OwnedBuild {
++    OwnedBuild {
++        dest_va: at,
++        source_va: 0,
++        scratch_va: 0,
++        is_tlas: false,
++        is_rehydrate: true,
++        flags: 4,
++        num_descs: 1,
++        instance_descs_va: 0,
++        geometries: vec![OwnedGeometry::Triangles {
++            flags: 1,
++            transform3x4: 0,
++            index_format: 42,
++            vertex_format: 6,
++            index_count: mesh.1.len() as u32 * 3,
++            vertex_count: mesh.0.len() as u32,
++            index_buffer: triangles,
++            vertex_buffer: corners,
++            vertex_stride: 12,
++        }],
++        postbuild: Vec::new(),
++    }
++}
++
++struct Town {
++    ctx: &'static VkContext,
++    runner: Runner,
++    engine: HostRtEngine,
++    log: VkBufferAlloc,
++    /// What builds read.
++    held: Vec<VkBufferAlloc>,
++    next: u64,
++}
++
++struct Scene {
++    top: OwnedBuild,
++    /// Address and triangles.
++    meshes: Vec<(u64, usize)>,
++    code: Vec<u32>,
++}
++
++impl Town {
++    /// On the queue the title's work takes: that of its pictures, unless the card's compute queues are open to it.
++    /// `PENGVIN_TEST_QUEUE=compute`: on one of those.
++    fn new(cache: &std::path::Path) -> Self {
++        let compute_lanes = std::env::var_os("PENGVIN_TEST_QUEUE").is_some_and(|queue| queue == "compute");
++        settings::install(Settings { compute_lanes, cache: Place::new(cache), ..Settings::for_tools() });
++        let ctx = VkContext::global().expect("Vulkan");
++        let (pictures, builds) = (ctx.graphics_queue().family(), ctx.compute_queue().family());
++        eprintln!("queues: pictures {pictures}, builds {builds}");
++        assert_eq!(pictures == builds, !compute_lanes, "the builds go to the other kind of queue");
++        let engine = HostRtEngine::new(ctx).expect("engine");
++        assert!(engine.device.rdna2 && !engine.records, "a card of another kind");
++        let runner = Runner::new(ctx).unwrap();
++        let log = runner.buffer(RAYS * 16).unwrap();
++        Self { ctx, runner, engine, log, held: Vec::new(), next: 1 << 32 }
++    }
++
++    fn upload(&mut self, data: &[u8]) -> u64 {
++        let usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR;
++        let shown = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
++        let buffer = self.ctx.create_buffer((data.len() as u64).max(64), usage, shown, true).unwrap();
++        unsafe { std::ptr::copy_nonoverlapping(data.as_ptr(), buffer.mapped, data.len()) };
++        self.held.push(buffer);
++        self.held.last().unwrap().device_address
++    }
++
++    fn place(&mut self, mesh: &Mesh) -> OwnedBuild {
++        let (corners, triangles) = (self.upload(bytes(&mesh.0)), self.upload(bytes(&mesh.1)));
++        self.next += 1 << 24;
++        loaded(self.next, mesh, corners, triangles)
++    }
++
++    fn submit(&mut self, builds: &[OwnedBuild]) {
++        let mut held = None;
++        let engine = &mut self.engine;
++        let sent = self.ctx.submit_one_shot(self.ctx.compute_queue(), |cmd| {
++            held = Some(engine.record_build_batch(cmd, builds).map_err(VkError::Unsupported)?.1);
++            Ok(())
++        });
++        sent.unwrap();
++        drop(held);
++        self.engine.collect_remap_stats();
++    }
++
++    /// Builds the meshes in one call of the title's, and describes a top tree that shows each once.
++    fn build(&mut self, what: &str, meshes: &[Mesh]) -> Scene {
++        let triangles: usize = meshes.iter().map(|mesh| mesh.1.len()).sum();
++        eprintln!("{what}: {} meshes, {triangles} triangles, {} in the largest", meshes.len(), meshes.iter().map(|mesh| mesh.1.len()).max().unwrap());
++        let builds: Vec<OwnedBuild> = meshes.iter().map(|mesh| self.place(mesh)).collect();
++        let columns = (meshes.len() as f32).sqrt().ceil() as usize;
++        let rows: Vec<VkAccelerationStructureInstanceKHR> = builds
++            .iter()
++            .enumerate()
++            .map(|(k, build)| {
++                let (x, y) = ((k % columns) as f32 * 9.0, (k / columns) as f32 * 9.0);
++                VkAccelerationStructureInstanceKHR {
++                    transform: VkTransformMatrixKHR { matrix: [[4.0, 0.0, 0.0, x], [0.0, 4.0, 0.0, y], [0.0, 0.0, 1.0, 0.0]] },
++                    instanceCustomIndexAndMask: k as u32 | 0xff << 24,
++                    instanceShaderBindingTableRecordOffsetAndFlags: 0,
++                    accelerationStructureReference: build.dest_va,
++                }
++            })
++            .collect();
++        self.next += 1 << 24;
++        let top = OwnedBuild {
++            is_tlas: true,
++            is_rehydrate: false,
++            num_descs: rows.len() as u32,
++            instance_descs_va: self.upload(bytes(&rows)),
++            geometries: Vec::new(),
++            ..loaded(self.next, &meshes[0], 0, 0)
++        };
++        self.submit(&builds);
++        let code = TRACE.replace("COLUMNS", &columns.to_string()).replace("ROWS", &meshes.len().div_ceil(columns).to_string());
++        let meshes = builds.iter().zip(meshes).map(|(build, mesh)| (build.dest_va, mesh.1.len())).collect();
++        Scene { top, meshes, code: compile_glsl("comp", &code) }
++    }
++
++    /// What the rays find, with the top tree built again.
++    fn trace(&mut self, scene: &Scene) -> Vec<[u32; 4]> {
++        self.submit(std::slice::from_ref(&scene.top));
++        unsafe { self.log.mapped.write_bytes(0x5a, RAYS * 16) };
++        let top = self.engine.lookup_tlas(scene.top.dest_va).expect("a top tree");
++        let seen = [Seen { binding: 0, held: Held::AccelerationStructure(top.handle) }, Seen { binding: 1, held: Held::Storage(&self.log) }];
++        let pipeline = self.runner.native(&scene.code, 64, &seen).unwrap();
++        self.runner.dispatch_native(&pipeline, &seen, [RAYS as u32 / 64, 1, 1]).unwrap();
++        self.runner.destroy_native(pipeline);
++        unsafe { std::slice::from_raw_parts(self.log.mapped.cast::<[u32; 4]>(), RAYS) }.to_vec()
++    }
++
++    /// As the title does with the memory of a structure.
++    fn free(&mut self, at: u64) {
++        self.engine.release_structures(at, 1, Freed::Buffer, &mut Vec::new());
++    }
++
++    fn sizes(&self, scene: &Scene) -> Vec<u64> {
++        scene.meshes.iter().map(|(at, _)| self.engine.blases[at].as_obj.size).collect()
++    }
++
++    /// What waits for a few presents has waited, and nothing older than this picture is still in use.
++    fn presented(&mut self) {
++        let engine = &mut self.engine;
++        engine.compacted_at = u64::MAX;
++        engine.measured.iter_mut().for_each(|next| next.asked = 0u64.wrapping_sub(COMPACT_AFTER));
++        if let Some(thin) = &mut engine.thinning {
++            thin.since = 0u64.wrapping_sub(COMPACT_AFTER);
++        }
++        engine.replaced.clear();
++        engine.collect_remap_stats();
++    }
++
++    /// Builds, moves all into ones of their compacted size, and uses the memory they lay in again: the rays find the same all along.
++    fn compact(&mut self, what: &str, meshes: &[Mesh]) -> Scene {
++        let scene = self.build(what, meshes);
++        let whole = self.sizes(&scene);
++        assert_eq!(self.engine.measured.len(), whole.iter().filter(|&&size| size >= COMPACT_FLOOR).count());
++        let before = self.trace(&scene);
++        let hit = before.iter().filter(|ray| ray[3] == 1).count();
++        eprintln!("{what}: built; {hit} of {RAYS} rays hit");
++        assert!(hit > RAYS / 20 && hit < RAYS);
++
++        let mut steps = 0;
++        while !self.engine.measured.is_empty() || !self.engine.compacted.is_empty() {
++            self.presented();
++            assert!(self.trace(&scene) == before, "{what}: another picture after step {steps} of the copies");
++            steps += 1;
++            assert!(steps < 200, "{} are still to be measured", self.engine.measured.len());
++        }
++        let small = self.sizes(&scene);
++        let mut shown = 0;
++        for ((&(_, triangles), &whole), &small) in scene.meshes.iter().zip(&whole).zip(&small) {
++            assert!(small < whole || whole < COMPACT_FLOOR, "{triangles} triangles: {small} bytes of {whole}");
++            if meshes.len() < 20 || triangles > shown * 2 {
++                shown = triangles;
++                let each = |size: u64| size as f64 / triangles as f64;
++                eprintln!("   {triangles} triangles: {:.0} bytes each, {:.0} compacted, {:.0} %", each(whole), each(small), small as f64 * 100.0 / whole as f64);
++            }
++        }
++        let (whole, small) = (whole.iter().sum::<u64>(), small.iter().sum::<u64>());
++        eprintln!("{what}: {} KiB became {} KiB in {steps} steps, {:.1} %", whole >> 10, small >> 10, small as f64 * 100.0 / whole as f64);
++
++        self.presented();
++        let other = boxes(900, &mut Rng(0x1234_5678));
++        let first = self.place(&other);
++        let over: Vec<OwnedBuild> = (0..12).map(|k| OwnedBuild { dest_va: first.dest_va + (k << 16), ..first.clone() }).collect();
++        self.submit(&over);
++        assert!(self.trace(&scene) == before, "{what}: another picture after the old ones' memory was used again");
++        over.iter().for_each(|build| self.free(build.dest_va));
++        self.engine.measured.clear();
++        self.trace(&scene);
++        self.presented();
++        eprintln!("{what}: {} KiB in use where they are built, {} KiB where they stay", self.engine.as_pool_young.used_bytes() >> 10, self.engine.as_pool.used_bytes() >> 10);
++        scene
++    }
++}
++
++#[test]
++#[ignore = "hardware: an RDNA 2 card with RADV and glslangValidator"]
++fn loaded_structures_move_and_rays_find_the_same() {
++    let cache = tempfile::tempdir().unwrap();
++    let mut card = Town::new(cache.path());
++    let mut rng = Rng(0x9e37_79b9);
++    card.compact("one", &[boxes(2, &mut rng)]);
++    let few = town(14, &mut rng);
++    card.compact("a few", &few);
++    let many = town(900, &mut rng);
++    let scene = card.compact("a load", &many);
++
++    // Most of it goes, as behind a player who drives on: what stays moves out of the thinnest slabs.
++    for (_, (at, _)) in scene.meshes.iter().enumerate().filter(|(k, _)| k % 4 != 0) {
++        card.free(*at);
++    }
++    let before = card.trace(&scene);
++    let slabs = card.engine.as_pool.stats().0;
++    for step in 0..40 {
++        card.presented();
++        if card.engine.thinning.is_none()
++            && let Some(slab) = card.engine.as_pool.close_thinnest(1)
++        {
++            card.engine.thinning = Some(Thinning { slab, since: 0u64.wrapping_sub(COMPACT_AFTER), left: None });
++        }
++        assert!(card.trace(&scene) == before, "another picture after step {step} of emptying slabs");
++    }
++    let (emptied, stayed, moved) = card.engine.thinned;
++    eprintln!("slabs: {slabs}, then {}; {emptied} were emptied, {stayed} were not, {} KiB moved", card.engine.as_pool.stats().0, moved >> 10);
++    assert!(slabs < 2 || emptied != 0);
++
++    if std::env::var_os("PENGVIN_TEST_LARGE").is_some() {
++        let large: Vec<Mesh> = [64, 128, 200].map(sheet).into_iter().chain([1000, 4000].map(|count| boxes(count, &mut rng))).collect();
++        card.compact("large, in two batches", &large);
++    }
++}
+diff --git a/crates/pengvin-gpu/src/host_rt/mod.rs b/crates/pengvin-gpu/src/host_rt/mod.rs
+index 13a9f65e..76d5caee 100644
+--- a/crates/pengvin-gpu/src/host_rt/mod.rs
++++ b/crates/pengvin-gpu/src/host_rt/mod.rs
+@@ -11,6 +11,8 @@ pub mod types;
+ pub mod gone;
+ pub mod hidden;
+ pub(crate) mod remap;
++#[cfg(test)]
++mod compact_tests;
+ mod near;
+ mod steps;
+ mod switches;
+@@ -738,6 +740,12 @@ const COMPACT_AFTER: u64 = 3;
+ const COMPACT_LOOKS: usize = 512;
+ /// Presents after which a slab that is not empty yet is left alone: something in it cannot be moved.
+ const THIN_PATIENCE: u64 = 90;
++/// Below so much room for textures thin slabs are emptied before the card runs short, and one in this time at most: each has
++/// its structures copied, and what names them built again.
++const THIN_EARLY: u64 = 512 << 20;
++const THIN_EARLY_EVERY: Duration = Duration::from_secs(2);
++/// Presents a structure stays after another took its place, without records: a top tree the title has not built again names it.
++const REPLACED_STAYS: u64 = 8;
+ 
+ impl Pace {
+     fn bottom(&mut self, update: bool) {
+@@ -763,6 +771,8 @@ struct Device {
+     records: bool,
+     /// The card has memory to spare for structures made for tracing: NVIDIA's are half as large again.
+     roomy: bool,
++    /// An RDNA 2 card with RADV, which leaves a structure as large as its triangles might have needed.
++    rdna2: bool,
+     budgets: Option<Arc<Mutex<PrebuildBudgetTracker>>>,
+     calls: Count,
+ }
+@@ -788,8 +798,11 @@ pub struct HostRtEngine {
+     measured: VecDeque<Measured>,
+     compacted: Vec<Compacted>,
+     compacted_at: u64,
++    /// See [`REPLACED_STAYS`]: the present each was replaced at.
++    replaced: VecDeque<(u64, Arc<OwnedAs>)>,
+     thinning: Option<Thinning>,
+     thinned: (u32, u32, u64),
++    thinned_last: Option<Instant>,
+     flags_said: HashSet<(u32, bool, bool)>,
+     settled: Option<(bool, u64)>,
+     near: near::Near,
+@@ -863,8 +876,10 @@ impl HostRtEngine {
+             measured: VecDeque::new(),
+             compacted: Vec::new(),
+             compacted_at: 0,
++            replaced: VecDeque::new(),
+             thinning: None,
+             thinned: (0, 0, 0),
++            thinned_last: None,
+             flags_said: HashSet::new(),
+             settled: Some((true, 0)),
+             near: near::Near::default(),
+@@ -1009,7 +1024,7 @@ impl HostRtEngine {
+         }
+     }
+ 
+-    fn say_pool(&self) {
++    fn say_pool(&self, pace: &Pace) {
+         let (mut loaded, mut built) = ((0usize, 0u64), (0usize, 0u64));
+         for tree in self.blases.values() {
+             let sum = if tree.as_obj.in_ram().is_some() { &mut loaded } else { &mut built };
+@@ -1021,6 +1036,11 @@ impl HostRtEngine {
+             pool_used_mib = self.as_pool.used_bytes() >> 20,
+             pool_spilled_mib = self.as_pool.spilled_bytes() >> 20,
+             pool_in_ram_mib = self.as_pool_ram.stats().1 >> 20,
++            to_compact_pool_mib = self.as_pool_young.stats().1 >> 20,
++            to_compact = self.measured.len() + self.compacted.len(),
++            compactions = pace.compactions,
++            compacted_from_mib = pace.from_bytes >> 20,
++            compacted_to_mib = pace.to_bytes >> 20,
+             slabs_emptied = self.thinned.0,
+             slabs_not_emptied = self.thinned.1,
+             moved_kib = self.thinned.2 >> 10,
+@@ -1042,7 +1062,7 @@ impl HostRtEngine {
+         }
+         let pace = std::mem::take(&mut self.pace);
+         if !self.records {
+-            return self.say_pool();
++            return self.say_pool(&pace);
+         }
+         let a_frame = |n: u32| f64::from(n) / f64::from(pace.frames);
+         let s = self.stats();
+@@ -1568,6 +1588,7 @@ impl Device {
+             position_fetch: ctx.extensions.ray_tracing_position_fetch,
+             records: crate::um::shared() && active(),
+             roomy: card_bytes(ctx) >= ROOMY_CARD,
++            rdna2: ctx.driver_id == VK_DRIVER_ID_MESA_RADV && ctx.host().generation() == Some(pengvin_shader::HostGfx::Gfx10_3),
+             budgets,
+             calls: Count::default(),
+         }
+@@ -2023,7 +2044,7 @@ impl HostRtEngine {
+         };
+         let is_tlas = matches!(copied, Copied::Tlas(_));
+         let compact = vk_mode == VK_COPY_ACCELERATION_STRUCTURE_MODE_COMPACT_KHR;
+-        let compacted = self.records && matches!(copied, Copied::Blas(history, _) if history.compacted_since_build);
++        let compacted = matches!(copied, Copied::Blas(history, _) if history.compacted_since_build);
+         let can_compact = compact && !compacted && (src_flags & VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR) != 0;
+         let (dst_size, outcome) = match compacted_dest_size(
+             can_compact,
+@@ -2412,8 +2433,7 @@ impl HostRtEngine {
+             && validate_update_placement(false, build.dest_va, src_key, src_size.unwrap(), dst_needed)?;
+         // The console updates in place too, so the title keeps other queues from tracing the source meanwhile.
+         let changes = |src: &OwnedAs| !self.records || switches::UPDATE_IN_PLACE.on() && !src.shared.load(Ordering::Relaxed);
+-        let measure = self.records
+-            && switches::COMPACT.on()
++        let measure = self.compacts(build.is_rehydrate)
+             && build.postbuild.is_empty()
+             && vk_flags & VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR != 0
+             && !updatable
+@@ -2528,6 +2548,22 @@ impl HostRtEngine {
+         }
+     }
+ 
++    /// Whether still objects' structures move out of the pool they are built in, into ones of their compacted size. With
++    /// records that is every structure; on RDNA 2 those the title loads, as it gives the others memory of its own.
++    fn compacts(&self, loaded: bool) -> bool {
++        if self.records { switches::COMPACT.on() } else { loaded && self.device.rdna2 && switches::COMPACT_LOADED.on() }
++    }
++
++    /// Called once a present.
++    fn retire_replaced(&mut self) {
++        let now = crate::d3d12x::backend::presents_completed();
++        let stays = self.replaced.iter().take_while(|(since, _)| now.wrapping_sub(*since) >= REPLACED_STAYS).count();
++        if stays != 0 {
++            let done: Vec<_> = self.replaced.drain(..stays).map(|(_, structure)| structure).collect();
++            sync::retire_submitted(done);
++        }
++    }
++
+     /// The card is done with these copies, so nothing recorded or sent from here on has to wait for them.
+     fn take_compacted(&mut self, pinned: &mut PinnedResources) {
+         let done: Vec<_> = self.compacted.extract_if(.., |c| c.list.strong_count() == 0).collect();
+@@ -2538,6 +2574,7 @@ impl HostRtEngine {
+                 if sent.load(Ordering::Relaxed) {
+                     let stays_left = e.left;
+                     let (flags, slot, history, bounds) = (e.vk_flags, e.compacted_slot.clone(), e.history, e.bounds.clone());
++                    self.replace(from);
+                     self.insert_blas((0, 0), va, to, flags, slot, history, bounds, pinned);
+                     if stays_left {
+                         self.leave_structures(va, 1);
+@@ -2553,20 +2590,27 @@ impl HostRtEngine {
+             let (flags, bounds) = (e.vk_flags, e.bounds.clone());
+             let history = BlasHistory { compacted_since_build: true, ..e.history };
+             self.pace.compacted(CompactOutcome::Shrunk, from.size, to.size);
++            self.replace(from);
+             self.insert_blas((0, 0), va, to, flags, None, history, bounds, pinned);
+         }
+     }
+ 
++    fn replace(&mut self, old: Arc<OwnedAs>) {
++        if !self.records {
++            self.replaced.push_back((crate::d3d12x::backend::presents_completed(), old));
++        }
++    }
++
+     /// Copies the structures the card has measured into ones of their compacted size, a step a frame.
+     fn compact_measured(&mut self, cmd: VkCommandBuffer, pinned: &mut PinnedResources) {
+         self.take_compacted(pinned);
+         let now = crate::d3d12x::backend::presents_completed();
+-        if self.measured.is_empty() || self.compacted_at == now || !switches::COMPACT.on() || !ray_tracing() {
++        if self.measured.is_empty() || self.compacted_at == now || !self.compacts(true) || !ray_tracing() {
+             return;
+         }
+         let Some(cmd_copy) = self.device.ctx.dev.cmd_copy_acceleration_structure_khr else { return };
+         self.compacted_at = now;
+-        let step = if crate::um::pressed() {
++        let step = if self.records && crate::um::pressed() {
+             COMPACT_STEP_PRESSED
+         } else if self.as_pool_young.stats().1 > 64 << 20 {
+             COMPACT_STEP_BEHIND
+@@ -2632,8 +2676,18 @@ impl HostRtEngine {
+         let Some(mut thin) = self.thinning.take() else {
+             // Each time copies structures and builds what holds them again, and the pool grows back as the player moves: 110 times
+             // in 150 s at 1440p with 1.3 GB free (30 Dec).
+-            if switches::THIN_POOL.on() && ray_tracing() && self.compacted.is_empty() && crate::um::card_runs_short() {
+-                self.thinning = self.as_pool.close_thinnest().map(|slab| Thinning { slab, since: now, left: None });
++            let early = switches::FILL_SLABS.on();
++            if switches::THIN_POOL.on() && ray_tracing() && (early || self.compacted.is_empty()) {
++                let from = if crate::um::card_runs_short() {
++                    Some(pool::THIN_FROM)
++                } else {
++                    let due = early && self.thinned_last.is_none_or(|last| last.elapsed() >= THIN_EARLY_EVERY);
++                    (due && crate::d3d12x::streamed::spare_room() < THIN_EARLY).then_some(pool::THIN_FROM_EARLY)
++                };
++                if let Some(slab) = from.and_then(|from| self.as_pool.close_thinnest(from)) {
++                    self.thinning = Some(Thinning { slab, since: now, left: None });
++                    self.thinned_last = Some(Instant::now());
++                }
+             }
+             return;
+         };
+@@ -2642,8 +2696,9 @@ impl HostRtEngine {
+             return;
+         }
+         let waited = now.wrapping_sub(thin.since);
+-        // The lists that build what was put in last are behind by then.
+-        if waited == 0 || thin.left.is_none() && waited < COMPACT_AFTER {
++        // The lists that build what was put in last are behind by then, and copies on their way there have arrived.
++        let arriving = || self.compacted.iter().any(|copy| self.as_pool.holds(thin.slab, &copy.to));
++        if waited == 0 || thin.left.is_none() && (waited < COMPACT_AFTER || waited <= THIN_PATIENCE && arriving()) {
+             self.thinning = Some(thin);
+             return;
+         }
+@@ -4785,6 +4840,7 @@ pub fn report() {
+     };
+     engine.collect_remap_stats();
+     engine.retire_outlived();
++    engine.retire_replaced();
+     engine.say_pace();
+     let pressed = crate::um::pressed();
+     engine.as_pool.trim();
+diff --git a/crates/pengvin-gpu/src/host_rt/pool.rs b/crates/pengvin-gpu/src/host_rt/pool.rs
+index 5c46cfc3..39d3b521 100644
+--- a/crates/pengvin-gpu/src/host_rt/pool.rs
++++ b/crates/pengvin-gpu/src/host_rt/pool.rs
+@@ -64,9 +64,26 @@ struct AsSlab {
+ 
+ /// Slabs are given back only when nothing is left in them, and a few structures that stay kept each: a pool that had
+ /// grown to 1600 MiB for 500 MiB of structures. This much may lie empty before the thinnest slab is moved out of.
+-const THIN_FROM: u64 = 96 << 20;
++pub(super) const THIN_FROM: u64 = 96 << 20;
++/// The same while the card does not run short yet.
++pub(super) const THIN_FROM_EARLY: u64 = 128 << 20;
+ const THIN_AGAIN: Duration = Duration::from_secs(20);
+ 
++/// Where a structure of so many bytes goes, of slabs as `(at, in system memory, used, bytes, gaps)`: the slab and its gap.
++/// With `fill` that is the tightest gap of the slabs that are three quarters full, else the fullest slab with room. By the
++/// tightest gap of all, what comes lands in slabs that are nearly empty too, and keeps them: 1,216 MiB stood for the 600 to
++/// 1,015 that were used (2 Jan 2027).
++fn place<'a>(slabs: impl Iterator<Item = (usize, bool, u64, u64, &'a [(u64, u64)])>, bytes: u64, fill: bool) -> Option<(usize, usize)> {
++    let gaps = slabs.flat_map(|(slab, spilled, used, size, gaps)| {
++        let fit = gaps.iter().enumerate().filter(move |(_, gap)| gap.1 >= bytes);
++        fit.map(move |(gap, &(_, len))| {
++            let order = if !fill || used >= size / 4 * 3 { (spilled, false, len, u64::MAX - used) } else { (spilled, true, u64::MAX - used, len) };
++            (order, (slab, gap))
++        })
++    });
++    gaps.min_by_key(|gap| gap.0).map(|gap| gap.1)
++}
++
+ /// (Test) `PENGVIN_TEST_THIN_MIB=<n>`: slabs are moved out of from so much emptiness on.
+ fn thin_from() -> Option<u64> {
+     static ASKED: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+@@ -75,10 +92,10 @@ fn thin_from() -> Option<u64> {
+ 
+ /// The slab to move out of next, of `(id, used, bytes, may be moved out of)`: the emptiest, if much of the pool lies
+ /// empty and what it holds fits into the gaps of the others with room to spare.
+-fn thinnest(slabs: impl Iterator<Item = (u64, u64, u64, bool)> + Clone) -> Option<u64> {
++fn thinnest(slabs: impl Iterator<Item = (u64, u64, u64, bool)> + Clone, from: u64) -> Option<u64> {
+     let (used, bytes) = slabs.clone().fold((0, 0), |(used, bytes), slab| (used + slab.1, bytes + slab.2));
+     let empty = bytes - used;
+-    if empty < thin_from().unwrap_or(THIN_FROM.max(used / 8)) {
++    if empty < thin_from().unwrap_or(from.max(used / 8)) {
+         return None;
+     }
+     let (id, held, size, _) = slabs.filter(|slab| slab.3 && slab.1 != 0).min_by_key(|slab| slab.1)?;
+@@ -220,25 +237,9 @@ impl AsSlabPoolInner {
+             });
+         }
+ 
+-        let mut best: Option<(usize, usize, bool, u64, u64)> = None;
+-        for (si, slab) in inner.slabs.iter().enumerate().filter(|(_, slab)| !slab.leaving) {
+-            for (fi, &(_, len)) in slab.free.iter().enumerate() {
+-                if len >= alloc_size {
+-                    let better = match best {
+-                        None => true,
+-                        Some((_, _, best_spilled, best_len, best_used)) => {
+-                            (!slab.spilled && best_spilled)
+-                                || (slab.spilled == best_spilled
+-                                    && (len < best_len || (len == best_len && slab.used_bytes > best_used)))
+-                        }
+-                    };
+-                    if better {
+-                        best = Some((si, fi, slab.spilled, len, slab.used_bytes));
+-                    }
+-                }
+-            }
+-        }
+-        if let Some((si, fi, _, _, _)) = best {
++        let open = inner.slabs.iter().enumerate().filter(|(_, slab)| !slab.leaving);
++        let open = open.map(|(si, slab)| (si, slab.spilled, slab.used_bytes, slab.buf.size, &slab.free[..]));
++        if let Some((si, fi)) = place(open, alloc_size, super::switches::FILL_SLABS.on()) {
+             let slab = &mut inner.slabs[si];
+             let (off, len) = slab.free[fi];
+             if len == alloc_size {
+@@ -400,10 +401,10 @@ impl AsSlabPool {
+     }
+ 
+     /// The slab to move out of next, closed for new structures from here on.
+-    pub(super) fn close_thinnest(&self) -> Option<u64> {
++    pub(super) fn close_thinnest(&self, from: u64) -> Option<u64> {
+         let mut inner = self.0.lock().unwrap_or_else(|e| e.into_inner());
+         let may = |slab: &AsSlab| !slab.leaving && !slab.spilled && slab.stuck.is_none_or(|since| since.elapsed() >= THIN_AGAIN);
+-        let id = thinnest(inner.slabs.iter().map(|slab| (slab.id, slab.used_bytes, slab.buf.size, may(slab))))?;
++        let id = thinnest(inner.slabs.iter().map(|slab| (slab.id, slab.used_bytes, slab.buf.size, may(slab))), from)?;
+         let slab = inner.slabs.iter_mut().find(|slab| slab.id == id)?;
+         (slab.leaving, slab.stuck) = (true, None);
+         Some(id)
+@@ -1385,7 +1386,49 @@ mod thin_tests {
+     const SLAB: u64 = AS_SLAB_BYTES;
+ 
+     fn pick(used: &[(u64, bool)]) -> Option<u64> {
+-        thinnest(used.iter().enumerate().map(|(i, &(used, may))| (i as u64, used, SLAB, may)))
++        thinnest(used.iter().enumerate().map(|(i, &(used, may))| (i as u64, used, SLAB, may)), THIN_FROM)
++    }
++
++    /// Slabs as `(in system memory, used, gaps)`.
++    fn put(slabs: &[(bool, u64, &[(u64, u64)])], bytes: u64, fill: bool) -> Option<(usize, usize)> {
++        place(slabs.iter().enumerate().map(|(i, &(spilled, used, gaps))| (i, spilled, used, SLAB, gaps)), bytes, fill)
++    }
++
++    const KIB: u64 = 1 << 10;
++
++    #[test]
++    fn a_structure_goes_where_it_fits_best_among_the_full_slabs() {
++        let slabs = [
++            (false, SLAB / 8, &[(0, 300 * KIB), (600 * KIB, 9 << 20)][..]),
++            (false, SLAB / 4 * 3, &[(0, 2 << 20), (4 << 20, 700 * KIB)]),
++            (false, SLAB / 8 * 7, &[(0, 900 * KIB), (4 << 20, 200 * KIB)]),
++        ];
++        assert_eq!(put(&slabs, 300 * KIB, true), Some((1, 1)), "not in the slab that could go soon, though it fits there best");
++        assert_eq!(put(&slabs, 200 * KIB, true), Some((2, 1)));
++        assert_eq!(put(&slabs, 1 << 20, true), Some((1, 0)));
++        assert_eq!(put(&slabs, 300 * KIB, false), Some((0, 0)), "as it was before");
++    }
++
++    #[test]
++    fn with_no_full_slab_that_has_room_the_fullest_takes_it() {
++        let slabs = [
++            (false, 0, &[(0, SLAB)][..]),
++            (false, SLAB / 4, &[(0, 500 * KIB)]),
++            (false, SLAB / 2, &[(0, 4 << 20), (6 << 20, 600 * KIB)]),
++            (false, SLAB / 8 * 7, &[(0, 100 * KIB)]),
++        ];
++        assert_eq!(put(&slabs, 500 * KIB, true), Some((2, 1)));
++        assert_eq!(put(&slabs, 5 << 20, true), Some((0, 0)), "an empty one last");
++        assert_eq!(put(&slabs, SLAB + 1, true), None);
++    }
++
++    #[test]
++    fn a_slab_in_system_memory_comes_after_all_on_the_card() {
++        let slabs = [(true, SLAB / 8 * 7, &[(0, 500 * KIB)][..]), (false, 0, &[(0, SLAB)])];
++        for fill in [false, true] {
++            assert_eq!(put(&slabs, 500 * KIB, fill), Some((1, 0)));
++            assert_eq!(put(&slabs[..1], 500 * KIB, fill), Some((0, 0)));
++        }
+     }
+ 
+     #[test]
+diff --git a/crates/pengvin-gpu/src/host_rt/switches.rs b/crates/pengvin-gpu/src/host_rt/switches.rs
+index ba8eb976..ca1bed57 100644
+--- a/crates/pengvin-gpu/src/host_rt/switches.rs
++++ b/crates/pengvin-gpu/src/host_rt/switches.rs
+@@ -6,7 +6,9 @@ switch!(pub(super) TOPS_IN_PLACE = "dev.gpu.rt_tops_in_place", Nvidia, Live, "Re
+ switch!(pub(super) WHOLE_DYNAMIC = "dev.gpu.rt_whole_dynamic", Nvidia, Live, "Never compacts the ray tracing structures of moving objects.");
+ switch!(pub(super) SHARE_COPIES = "dev.gpu.rt_share_copies", Nvidia, Live, "Copies ray tracing structures without work on the card when they would not get smaller.");
+ switch!(pub(super) COMPACT = "dev.gpu.rt_compact", Nvidia, Live, "Compacts the ray tracing structures of still objects.");
++switch!(pub(super) COMPACT_LOADED = "dev.gpu.rt_compact_loaded", Other, Live, "Compacts the ray tracing structures the game loads, on RDNA 2 cards.");
+ switch!(pub(super) THIN_POOL = "dev.gpu.rt_thin_pool", Always, Live, "Gives memory back that ray tracing structures no longer use.");
++switch!(pub(super) FILL_SLABS = "dev.gpu.rt_fill_slabs", Other, Live, "Puts ray tracing structures close together, and gives back what lies empty before the card is full.");
+ switch!(pub(super) KEEP_INDICES = "dev.gpu.rt_keep_indices", NvidiaAndNvk, Live, "Decodes the triangles of a moving object once.");
+ switch!(pub(super) CARD_TABLE = "dev.gpu.rt_card_table", NvidiaAndNvk, Live, "Keeps the table of ray tracing structures in the card's memory.");
+ switch!(pub(super) FAST_TRACE_TOPS = "dev.gpu.rt_fast_trace_tops", NvidiaAndNvk, Live, "Builds the scene's ray tracing structures for faster rays.");
+-- 
+2.56.1.windows.1
+

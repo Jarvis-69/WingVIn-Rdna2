@@ -1,21 +1,20 @@
-From c7f57dea3c5a242a5d3e73486661040475476326 Mon Sep 17 00:00:00 2001
+From ebfa2b552744268dc1ee071dd813c2ab8893061b Mon Sep 17 00:00:00 2001
 From: local <local@localhost>
 Date: Wed, 30 Dec 2026 19:33:57 +0100
-Subject: [PATCH 1/2] Four fixes from PengVIn on WingVIn 0.1.22
+Subject: [PATCH 01/11] Four fixes from PengVIn
 
 - textures: a released texture leaves the card although the title sends a list again in every frame (d0ee89f1)
 - bound: slow frames no longer take a larger share of the descriptor sampling (0dde7f2f933a)
 - cuts: what a real frame waits for goes in three pieces with frame generation (8c9e9535fa63)
 - dlssg: frame generation comes back after the card was full for a moment (6ec068915a6e)
 ---
- crates/pengvin-gpu/src/d3d12x/bound.rs    |  37 ++++---
- crates/pengvin-gpu/src/d3d12x/textures.rs |  11 +-
- crates/pengvin-vk/src/vk/cuts.rs          | 118 ++++++++++++++++++----
- crates/pengvin-vk/src/vk/dlssg.rs         |  36 ++++++-
- 4 files changed, 163 insertions(+), 39 deletions(-)
+ crates/pengvin-gpu/src/d3d12x/bound.rs |  37 +++++---
+ crates/pengvin-vk/src/vk/cuts.rs       | 118 +++++++++++++++++++++----
+ crates/pengvin-vk/src/vk/dlssg.rs      |  36 +++++++-
+ 3 files changed, 157 insertions(+), 34 deletions(-)
 
 diff --git a/crates/pengvin-gpu/src/d3d12x/bound.rs b/crates/pengvin-gpu/src/d3d12x/bound.rs
-index e74df4dd..0adae8b4 100644
+index e05d3549..f4e5b3f3 100644
 --- a/crates/pengvin-gpu/src/d3d12x/bound.rs
 +++ b/crates/pengvin-gpu/src/d3d12x/bound.rs
 @@ -362,17 +362,18 @@ pub(crate) fn deep_frame(frame: u64, chosen: bool) {
@@ -70,7 +69,7 @@ index e74df4dd..0adae8b4 100644
      }
  }
  
-@@ -553,3 +553,14 @@ fn image_at(images: &[(u64, u64)], base: u64) -> Option<(u64, u64)> {
+@@ -560,3 +560,14 @@ fn image_at(images: &[(u64, u64)], base: u64) -> Option<(u64, u64)> {
          .find(|&&(at, bytes)| base < at.saturating_add(bytes))
          .copied()
  }
@@ -85,43 +84,6 @@ index e74df4dd..0adae8b4 100644
 +    assert_eq!(next_slice(slice), 0);
 +    assert_eq!(next_slice(FULL), 0);
 +}
-diff --git a/crates/pengvin-gpu/src/d3d12x/textures.rs b/crates/pengvin-gpu/src/d3d12x/textures.rs
-index c71fcb46..7769b0c0 100644
---- a/crates/pengvin-gpu/src/d3d12x/textures.rs
-+++ b/crates/pengvin-gpu/src/d3d12x/textures.rs
-@@ -2670,7 +2670,7 @@ fn retire_released(frame: u64) {
- const SEND_AT_BYTES: u64 = 256 << 20;
- 
- fn retire_unmapped_released(ids: &[u64]) -> u64 {
--    static NAMED: Mutex<Vec<(Vec<u64>, u64, Box<dyn std::any::Any + Send>)>> = Mutex::new(Vec::new());
-+    static NAMED: Mutex<Vec<(Vec<u64>, u64, u64, Box<dyn std::any::Any + Send>)>> = Mutex::new(Vec::new());
-     let mut named = NAMED.lock().unwrap_or_else(|e| e.into_inner());
-     for chunk in ids.chunks(64) {
-         let mut store = write_store();
-@@ -2679,8 +2679,8 @@ fn retire_unmapped_released(ids: &[u64]) -> u64 {
-             let bytes = e.held();
-             let images = images_of(&e.vk_image, &e.twin, &e.stencil_twin);
-             let images = images.into_iter().map(super::slot_map::image_id).collect();
--            if let Some((parts, _)) = store.take_out(id, &|| "the title released it and unmapped its memory".into()) {
--                named.push((images, bytes, Box::new(parts)));
-+            if let Some((parts, born)) = store.take_out(id, &|| "the title released it and unmapped its memory".into()) {
-+                named.push((images, bytes, born, Box::new(parts)));
-             }
-         }
-     }
-@@ -2690,9 +2690,10 @@ fn retire_unmapped_released(ids: &[u64]) -> u64 {
-     let left = super::slot_map::zero_slots(named.iter().flat_map(|(images, ..)| images).copied().collect());
-     let settled = sync::settled();
-     let mut gone = 0;
--    for (_, bytes, parts) in named.extract_if(.., |(images, ..)| !images.iter().any(|id| left.contains(id))) {
-+    for (_, bytes, born, parts) in named.extract_if(.., |(images, ..)| !images.iter().any(|id| left.contains(id))) {
-         gone += bytes;
--        sync::retire_since(parts, settled);
-+        // the title sends some lists it recorded once in every frame, which keeps `settled` at the first of them
-+        sync::retire_since(parts, settled.max(born));
-     }
-     UNMAPPED_NAMED.store(!named.is_empty(), std::sync::atomic::Ordering::Relaxed);
-     gone
 diff --git a/crates/pengvin-vk/src/vk/cuts.rs b/crates/pengvin-vk/src/vk/cuts.rs
 index c862c68f..4470db4d 100644
 --- a/crates/pengvin-vk/src/vk/cuts.rs
@@ -330,7 +292,7 @@ index c862c68f..4470db4d 100644
 +    }
 +}
 diff --git a/crates/pengvin-vk/src/vk/dlssg.rs b/crates/pengvin-vk/src/vk/dlssg.rs
-index aaf34004..f9c074b8 100644
+index db5b80f0..7e75bbae 100644
 --- a/crates/pengvin-vk/src/vk/dlssg.rs
 +++ b/crates/pengvin-vk/src/vk/dlssg.rs
 @@ -1174,6 +1174,11 @@ fn release_inputs() {
@@ -411,7 +373,7 @@ index aaf34004..f9c074b8 100644
      due: Instant,
      /// It is with the driver already, which shows it when told ([`Hold`]): its result, and the id its timing record is
      /// asked under.
-@@ -2289,6 +2315,7 @@ impl Pacer {
+@@ -2365,6 +2391,7 @@ impl Pacer {
                  step: if own { kept_step } else { Duration::ZERO },
                  spare,
                  stretches,
@@ -419,7 +381,7 @@ index aaf34004..f9c074b8 100644
                  due: base + delay,
                  held: None,
              });
-@@ -2442,7 +2469,7 @@ impl Pacer {
+@@ -2524,7 +2551,7 @@ impl Pacer {
      fn present(&self, state: &mut PacerState, p: &Pending) {
          let start = Instant::now();
          if let Some(ctx) = self.ctx {
@@ -428,7 +390,7 @@ index aaf34004..f9c074b8 100644
          }
          match self.present_now(state, p, start) {
              VK_SUCCESS => {}
-@@ -4113,6 +4140,7 @@ mod tests {
+@@ -4281,6 +4308,7 @@ mod tests {
              step: Duration::ZERO,
              spare: Duration::ZERO,
              stretches: false,
@@ -436,50 +398,6 @@ index aaf34004..f9c074b8 100644
              due: later,
              held: None,
          });
--- 
-2.56.1.windows.1
-
-
-From 088ac4465cc47cb46df13131d53625a9891c9ebb Mon Sep 17 00:00:00 2001
-From: WingVIn test build <build@localhost>
-Date: Fri, 1 Jan 2027 13:45:48 +0100
-Subject: [PATCH 2/2] Frame generation: PENGVIN_TEST_REAL_PIECES sets how many
- pieces a real frame is cut into
-
----
- crates/pengvin-vk/src/vk/cuts.rs | 12 +++++++++++-
- 1 file changed, 11 insertions(+), 1 deletion(-)
-
-diff --git a/crates/pengvin-vk/src/vk/cuts.rs b/crates/pengvin-vk/src/vk/cuts.rs
-index 4470db4d..ef514b55 100644
---- a/crates/pengvin-vk/src/vk/cuts.rs
-+++ b/crates/pengvin-vk/src/vk/cuts.rs
-@@ -29,6 +29,16 @@ const MOST_PIECES: usize = 2;
- /// compositor waits for the end of a piece.
- const REAL_PIECES: usize = 3;
- 
-+/// (Test) `PENGVIN_TEST_REAL_PIECES=2`: a real frame's get no third piece. Where presents are copied ahead of their time
-+/// (`Hold` in `dlssg.rs`) a real frame may no longer wait for them.
-+fn real_pieces() -> usize {
-+    static ASKED: OnceLock<usize> = OnceLock::new();
-+    *ASKED.get_or_init(|| match std::env::var("PENGVIN_TEST_REAL_PIECES") {
-+        Ok(asked) if asked == "2" => MOST_PIECES,
-+        _ => REAL_PIECES,
-+    })
-+}
-+
- /// The submissions of one queue the kernel takes before it holds the next submit call back until one is finished:
- /// amdgpu's `sched_jobs`, the same for every card unless the user sets it at boot.
- fn limit() -> u64 {
-@@ -105,7 +115,7 @@ impl InTheWay {
-         let on = |left: &[u8; TURNS]| left.get(turn).is_some_and(|&left| left > 0);
-         let pieces = match self.steady >= Self::STEADY && on(&self.cut_for) {
-             false => 1,
--            true if on(&self.real_for) => REAL_PIECES,
-+            true if on(&self.real_for) => real_pieces(),
-             true => MOST_PIECES,
-         };
-         (turn, pieces)
 -- 
 2.56.1.windows.1
 

@@ -1,41 +1,41 @@
 pengvin-update 1
-serial 1798683087
-version 0.1.22
-note Full graphics memory: far fewer freezes and drops, most of all at 4K and on 8 GB cards
-note PCs with 16 GB of RAM: no more long freeze as the world loads
-note Generated frames come much more evenly with FSR, XeSS and Apex
-note Mods for VISE, ViceHook and ScriptHook VI work without installing anything extra, from one mods folder
-note ReShade works
-note The detailed vibration made for the PS5 controller works on every controller
-note Fixed: a graphics driver crash seen on an RX 7900 XT, and a crash at the title screen
-note The window can be resized, and Esc always goes back in menus
-part d50fdf698c655a6ba2f3ad23c1451c3b7bc186224792fd000138a180f6056132 17376
-file 37608b111e4d12fd14a83c21d3214e5fa60b5fb78317a852d8829f02907848b3 46175 CREDITS.txt
-part 07eed6d3a70e6576b120f753e82950b8e55382cfc2cd77865cf5edb45da2e4db 2212
-file 04ed6f9018d5cbab919120a19bbbce1309504ea4c73fe68e8f523fae2af43585 5213 KEYBINDS.txt
+serial 1798849161
+version 0.1.23
+note Roads and buildings sharpen much sooner while you drive
+note The long hitches on PCs with 16 GB of RAM are gone in our test drives
+note New option: Texture Priority, for sharper textures or a higher frame rate
+note The phone works by mouse, and keys no longer stick after alt-tab
+note Mods that draw with DirectX 12 show up, and many more mods work
+note Crowd and traffic density, Toggle Aim and a colour filter slider
+note Changing the quality on a full graphics card no longer leaves the game slow
+note Fixed: several crashes, freezes and starts that stood still
+part aadff88c1eb9685d1473b4d14961641c18c82ac5869e6993788990c3d1c4795d 18454
+file e46241078c250e023ad4383704d9c4ab09b9617f56dfbdd216cee547c870b519 48936 CREDITS.txt
+part 565938bdce1cbd94c79ca8bb8911f160905e295c5bb0938c4e42086a741cd1e0 2615
+file 057de7b0375dfc969b69d2e64a967b5b00b3a7455216eb8216ff2a78cd5172af 6171 KEYBINDS.txt
 part 0aa5340400fbd8471e79269186b2e95f122f726f44e8c4d22327b9eb8aa8fd59 12285
 file 230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809 35823 LICENSE.txt
 part 285ef67230b7a00178622f0ad96dcbec5b4864db60a6011d3bad0858144c38c2 1440
 file bfb95b3059f94ff0035b81ecfd127c9f698c3ff0797a062a200faafc1277a9b9 2847 README.txt
-part 863d406b43c6eebb48bcc45198dd0674348ae83b6fa524ee61d3d391a1f974d3 750785
-file e3e6127636db37e7545e74574db2aadd63dd3a7dd88a160d193326a11fc387a5 1838080 SDL3.dll
-part fcd386b393927a90187f3e94ea48800381671fb5009d888502216d1459959df6 76324199
+part cbe6bae55996b0cd058b61ffd2f9815ed682a7c1ed88d0b18b58f019dcb54e2f 751407
+file 7c40a94e0695c574090acfbfabcc0e155ac033aa72fb738e0028e632010e8699 1839104 SDL3.dll
+part 46517ec2c087b2d708d9b61046a3854f6f1372bbd6b29d83ace97350767c25dc 78760848
 pieces 19
-file cef057b4a30f2c4a9b769c364b71153e57dd15e6376a05d194ac81d2b44dba5d 218532864 WingVIn.exe
-part e751988959972139e1bc382474ce5d676e72dcb63e91d0453cc0c8b883b72783 24823931
+file a13d44fdc94a799e6901ca44e61934965c51805c58bfcee7525adbbc660893ea 225849344 WingVIn.exe
+part f15a0306d55b3f5caee3a08ad098204a21d1d7986705b210abf6d64e77183939 24983991
 pieces 6
-file 513f19cae47a04863e0f03aaa0fd93f92dd4a0044816e7d59ab835c07eab1958 808448 built-in/mods/cheat-menu/cheat_menu.dll
+file d03bda15435a1eeb71de6956ac94341ba13ed682712ecced09a8afbb018a7b6d 812544 built-in/mods/cheat-menu/cheat_menu.dll
 file 4fb8c69b506467320395b06dccec18b1c55c111573844ef24863666bab2965fe 747 built-in/mods/cheat-menu/icon.svg
 file de4f2c934e1dbb9a147163b1fab374818243aa72fd5a97ec8efb7bbc0d17833a 227 built-in/mods/cheat-menu/mod.toml
 file f8c968653a07badf0f4a338bd77249fcf8fe9fd833f74354ed596985f2ec5abb 55231 built-in/mods/lobo-claus/icon.png
-file d8a819a12c501e16c9adb77195c32ab6506700e14cafb7a12b12ff3d93238e57 1974272 built-in/mods/lobo-claus/lobo_claus.dll
+file d92d2ee490cc6e980278896eeb3a939312fbff46c24b66126947151b2315e002 1979392 built-in/mods/lobo-claus/lobo_claus.dll
 file 7be3cd111959b14f8e8b4124fae6a1dda902979b02a96b9cba57da745731c504 123 built-in/mods/lobo-claus/mod.toml
 file 222f03c92cf1a26b8f73707df0a2aaac460c4bd0351634d6373e38fbdbe3417a 479 built-in/mods/radio-volume/icon.svg
 file 8923e567f7a87ba39348391f10c4e17eb5d14d980dc25c5fdd8b4c2f8f2d616e 231 built-in/mods/radio-volume/mod.toml
-file 07b738467d5a76994af269f778b3ce71d26d5e3cc75341b7b06e1a7695c29dac 128000 built-in/mods/radio-volume/radio_volume.dll
+file 91296aba928aad8443d9578e42c6eb04d4528e3ec9f9b76f85d91e6655a79ba3 133632 built-in/mods/radio-volume/radio_volume.dll
 file da8291ac4d88172fba12e47859c7c599a5cb6086877e86b55ad5c2b98ea199e5 558 built-in/mods/spotify-radio/icon.svg
 file c8ccaae261755a67f4b5a927b9e14671cbf84f631cde9581b5976e19642b83bc 83 built-in/mods/spotify-radio/mod.toml
-file e61c38af3fe20828569a48ee4c72ee284d1811c78614d8a549a7b3918ce8d3e7 396288 built-in/mods/spotify-radio/spotify-radio.dll
+file 4c553c96c25da2c50ca77ed4102d3f7c57cc5a083912734fc185223a40cdebd3 396288 built-in/mods/spotify-radio/spotify-radio.dll
 file 1e3edc1f0eeddea96fd96e8fdbc4b2e6d9b4693111040fcf1ab56fc2bcce9ce9 530 built-in/mods/villain-wear/icon.svg
 file 3192ac943d5a501b5ff5e38598f81a6f3211fd78f218b766b444474086bf2fb6 200 built-in/mods/villain-wear/mod.toml
 file 164a9d798225a2d8d481968d08c3c45523ba4765d597f6baf44a94244ad5c3c3 1547 built-in/mods/villain-wear/release-render.txt
@@ -453,7 +453,7 @@ file 03d2a459ecf80b11925e0c67cf97d432f28b02f2126a0052c434e30c16812156 24864 buil
 file b19939b1a5971b200c0e287a5b02b4ff863d219c80f7789c81028d49697fb586 24832 built-in/mods/villain-wear/villain-wear-meshpatch-fur/fee4241b4efed7ba-fr1.box.bin
 file 17a377d630efdf21670b5e2413f8ce7fe64a0f510deac91a07bb0597dbc6e5c4 37120 built-in/mods/villain-wear/villain-wear-meshpatch-fur/ff28a4994bad331d-fr1.bin
 file 0f8ededf4dc1cb9e9f420c0bbd81df93202d5eb4fd0249eed0b0cc2e39fb9250 61640 built-in/mods/villain-wear/villain-wear-meshpatch-fur/index.tsv
-file f4bfd15c19d34e1c139c928d6286ca4bfd4b86ea106b1e45a672bdf20a86efa9 10044928 built-in/mods/villain-wear/villain_wear.dll
+file f6ec049cbe12f66cd7f42a1f162ab06e0417d50ae42e45fabbaa0c24582c99f4 10050048 built-in/mods/villain-wear/villain_wear.dll
 file 7d03172fe49e3f60466badac47b3ddf015c3b3c5bca7afbdf55921f21c030c3d 1065 built-in/mods/vise/LICENSE-VISE-MIT.txt
 file db17e8e12340dd01bc17f242800ee4cd1f4362b2969c70100ac18269bb19b3d0 589 built-in/mods/vise/icon.svg
 file 93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b 4414 built-in/mods/vise/menu/fonts/LICENSE-LiberationSans-OFL.txt
@@ -472,7 +472,7 @@ file 3f1501cc67dc5af9d7d8697f5dc5e76fe6f399933a1d8bde822f151d9eac3451 11620 buil
 file 9958a60a50cad48cc31026fc52a1b260d1659fa12772ab162a1c20f36ede28de 366276 built-in/mods/vise/menu/locales/ko-KR.json
 file 11b5927cb4f41822dfea526a67ff6fb7a0d7cccf33f8d95e58629b1685fcc428 11665 built-in/mods/vise/menu/locales/pt-BR.json
 file c30f86990b0050ae9e8c6a525fdbabcaa3dff117ccc801f8a635bd46fca91509 14846 built-in/mods/vise/menu/locales/ru.json
-file b704cc9947ed370c7b71865941e5d258c1e089e79dd8169f7177b6290a817faf 271127 built-in/mods/vise/menu/locales/tr.json
+file 9794d50176ad370d162ab375793cdd2e79018223d629952f305ab6e7b6c3b37f 381412 built-in/mods/vise/menu/locales/tr.json
 file 66c68296a0e0c0b2b85b4ddba23fefbb0e7212da8676b7282d16cf9dc5c9f6c0 372612 built-in/mods/vise/menu/locales/vi.json
 file 81ba5d3904496dcd021ddea9981f18516c02887e2235ba0a1c1811caf44ab80d 299630 built-in/mods/vise/menu/locales/zh-CN.json
 file d3dc8fb798ea88e26be98cb03f84f019afb5496a6e5cedb610bf63ca688ff87d 34727 built-in/mods/vise/menu/locales/zh-TW.json
@@ -531,10 +531,10 @@ file cb9c9318fa1ce50551ce06b4ca556b4e7c70a2de2d742be3b7b6f0e5fb91d9bc 26912 buil
 file e031e157feb6b5bc987e94792e4f652e97481dcde1ecf212c8bc55720b90236e 29513 built-in/mods/vise/scripts/lib/world_nav.luau
 file 351f617027b1ce9e77897d8ce9f39da7b184cf0d0a2c5d06592b96e08ee448a1 23161 built-in/mods/vise/scripts/lib/xml_patch.luau
 file da79bc7cdf69202e27a00592af8a1dac4e15c49791de50fdf6a85ae624a1fe40 31169 built-in/mods/vise/scripts/vise_phone_folder.luau
-file 05b64eb7d745fd897c4bf9f59ee337c469fe3c17ddac33db5a5793b0642e39b9 19697664 built-in/mods/vise/vise.dll
+file d36fd3b250ccc801e7c3be869e758f00f5d1cc73ea9cc75a3b1dd5b99d7ea67e 19977216 built-in/mods/vise/vise.dll
 file 7cc37813885f48b3f76f27a484fe5dcb645af66ca10c639ae799b2d50115081c 640 built-in/mods/wasted-extender/icon.svg
 file e4655d5248f49edc2bb1ff7902eae43115c72e5b70e00f1ff0932b52674ddb72 439 built-in/mods/wasted-extender/mod.toml
-file 47b894278df6dbcc495f5744941de4cad5ca248fcea4b64630c38d2c1bbc1d45 205824 built-in/mods/wasted-extender/wasted_extender.dll
+file 9909fe23913423a5aa03a9affaaaace246deb6127a2978fb1c5cca2de25c4cec 210944 built-in/mods/wasted-extender/wasted_extender.dll
 part 5c2e5f02a5449cc3e0ee3624741ab39e6e1738742ed48344811341926b65d521 11782662
 pieces 3
 file 729c77c3b5ca38587835df4c18803dcfa1dff7ab5c207e22d88aa333a5703592 1070 built-in/neural/LICENSE.txt
@@ -843,10 +843,10 @@ file e08a79095b2358bd66920235ca0b946913636c5f0781b83b160510959b813fce 10148352 d
 file e00e323cfbcca69fe13267ab991e48df9b5c5cfde46c99e24d1d0f6a1d16af80 40 deps/fsr4/amd_fidelityfx_framegeneration_vk_mfg.source
 file 4a7e895af6e0b615d40a84d59eb8c2b1054ad91cdd0c739567940270d51bdab7 36135696 deps/fsr4/amd_fidelityfx_upscaler_vk.dll
 file 32357259b965d6a8001e9e508ba60eda6034027c5923a7d226ffbaff813c2bfb 65770 deps/fsr4/license.md
-part 8c4f70f1269da72b44d07c2c0a5bda411b5f1510b717d8326d4c7e34b25ace37 4549207
+part cd17ce96b431e2c07504ae03a725ab4ea05d64f5f82722213eb74629ff0eac11 4562030
 pieces 2
 file 0d1a0472ecc81830e75c20d59b0ea02841e3db21255e0ebad97ab682c54d6615 1816 deps/mesa-inst/LICENSE-Mesa.txt
-file 2223ac7cf4c1127267544fc3bd3ac66c630500675bd970461f9ade722bef2dfa 18905088 deps/mesa-inst/bin/vulkan_radeon.dll
+file 5221243bd8d9464bd1757de7ec46a2e0b4cdf476c4891058e10c7a56be436288 18931712 deps/mesa-inst/bin/vulkan_radeon.dll
 file 92915e94bd7a82dc6bc278d2c73c7d7cc8c28a276ef9e4f7d25622a73859a704 102400 deps/mesa-inst/bin/z-1.dll
 file b0045bfff00834c7d39e55f70a01e12b627de490e3a2d3588d96005eef7553eb 135 deps/mesa-inst/share/vulkan/icd.d/radeon_icd.x86_64.json
 part 864bd88d05e797d3ec58d7695d1589cd03586b7801bf0acea5233ee16f0aaacb 203320

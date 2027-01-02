@@ -2,6 +2,8 @@
 
 Six fixes taken from other ports, for title 1.0.2.1 and WingVIn.
 
+**Switched off in this repository since `v0.1.23-r6`.** With finer models at 2x and real buildings at 1.5x it cost about 4% of the frame rate, and hardly showed on still pictures. To use it, switch it on in the launcher's Mods page, or write `aim-shadows-trees = true` in `mods\.pengvin\state.toml`. The change takes effect at the next start.
+
 - **Smooth aiming**: when you take aim, the title asks for the whole scene in finer detail at once, then loads the old one again when you let go. It now keeps the level of detail from before. Through a scope, far objects may be simpler.
 - **Fence and palm shadows**: they stay smooth while the camera moves, instead of breaking up into dots.
 - **Smoother tree transitions**: a far tree turns into its detailed model over 10 metres instead of 5. A few more trees are drawn during the change.

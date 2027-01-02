@@ -1,7 +1,7 @@
-From 488c9587875f2d54fd45ed5732c5dc865c766710 Mon Sep 17 00:00:00 2001
+From ddde6deeb5cbbe3817e415555a1b1f64b5d82339 Mon Sep 17 00:00:00 2001
 From: wingvin-rdna2 <local@localhost>
 Date: Sat, 2 Jan 2027 00:32:23 +0100
-Subject: [PATCH 5/5] Count how far off textures are sharp from what is asked
+Subject: [PATCH 07/11] Count how far off textures are sharp from what is asked
  for already
 
 A mod can have the title make up for the upscaler itself; the two multiplied.
@@ -10,10 +10,10 @@ A mod can have the title make up for the upscaler itself; the two multiplied.
  1 file changed, 11 insertions(+), 8 deletions(-)
 
 diff --git a/crates/pengvin-game/src/mips/ahead.rs b/crates/pengvin-game/src/mips/ahead.rs
-index fb2c73a4..d4d733bf 100644
+index f8cd7c8a..5d2cfa08 100644
 --- a/crates/pengvin-game/src/mips/ahead.rs
 +++ b/crates/pengvin-game/src/mips/ahead.rs
-@@ -159,18 +159,21 @@ fn look_with(t: &At) {
+@@ -153,18 +153,21 @@ fn look_with(t: &At) {
          let finer = if FAR_TEXTURES.on() { (-(t.world_mip_bias)()).clamp(0.0, 2.0) } else { 0.0 };
          let seen = Seen { zoom, at: get(viewer + POSITION), pressure, reads: t.layer.reads_in_flight(), finer };
          let now = Instant::now();
@@ -37,8 +37,8 @@ index fb2c73a4..d4d733bf 100644
 +            (level, ahead.moving(), detail)
          };
          MOVING.store(moving.to_bits(), Ordering::Relaxed);
-         KEEPS_UP.store(pressure < FULL && seen.reads < BUSY_READS, Ordering::Relaxed);
-@@ -181,9 +184,8 @@ fn look_with(t: &At) {
+         pengvin_probe::tally!(
+@@ -174,9 +177,8 @@ fn look_with(t: &At) {
          if level > zoom {
              put(viewer + REACH, level / get::<f32>(t.addr(g.zoom_per_reach)));
          }
@@ -50,7 +50,7 @@ index fb2c73a4..d4d733bf 100644
          }
      }
  }
-@@ -218,8 +220,9 @@ mod tests {
+@@ -211,8 +213,9 @@ mod tests {
      #[test]
      fn textures_reach_as_far_as_the_upscaler_shows_them_while_there_is_room() {
          let mut ahead = Ahead::default();
@@ -62,3 +62,6 @@ index fb2c73a4..d4d733bf 100644
          assert!((after(&mut ahead, 1.0, &seen(0.7, 0)) - 0.5).abs() < 1e-3, "and where it is when memory is half full");
          assert_eq!(after(&mut ahead, 10.0, &seen(0.2, 0)), 1.5);
          assert!((after(&mut ahead, 1.0, &seen(1.0, 0)) - 1.0).abs() < 1e-3, "back faster than it came");
+-- 
+2.56.1.windows.1
+

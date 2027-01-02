@@ -1,4 +1,5 @@
-game = 'C:\Games\Grand Theft Auto VI\game'
+# The folder of your own dump of the title.
+game = 'C:\path\to\your\dump'
 
 # Settings for RX 6000 cards.
 [display]

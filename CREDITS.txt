@@ -524,6 +524,8 @@ Modified for PengVIn (2026-12-22): Vulkan images in blocks of 128 MiB, laid out 
 planned again once it has made more targets; no tiled resources; the pages come from our unified memory's views; the
 full barrier and the transition from the undefined layout are recorded at the title's own barrier.
 
+The streaming budget that grows while the card has room (`budget_for_room` in `apps/pengvin/src/stream_pager/startup.rs`) follows the idea of the elastic budget in `crates/larp-gpu/src/pager.rs` of Vodka; the code is our own.
+
 ## PS5 Pro graphics preset (Hufflez's Linux build)
 
 From the same archives, with the title's bytes, globals and parser tables found there (no code copied):
@@ -577,7 +579,7 @@ DirectWrite slice.
 
 ## SDL
 
-The Windows package holds `SDL3.dll`, built from the unchanged sources of SDL 3.4.22
+The Windows package holds `SDL3.dll`, built from altered sources of SDL 3.4.22 (`patches/windows/sdl.patch`)
 (<https://github.com/libsdl-org/SDL>, Copyright (C) 1997-2026 Sam Lantinga, zlib licence) with only its
 controller and sound parts:
 
@@ -613,9 +615,25 @@ Copyright (C) Valve Corporation
 
 Optional neural rendering uses [DLSSNR-AMD v0.1.1-alpha-hotfix](https://gitlab.com/mochizuki0323/DLSSNR-AMD/-/releases/v0.1.1-alpha-hotfix), copyright (c) 2026 mochizuki0323, under the MIT license. Setup installs the upstream license beside the adapter it builds. WingVIn's package for Windows brings the adapter, and the shaders for RDNA 3, built from the same source with `apps/pengvin/src/setup/dlssnr/windows.patch` (the first build uses several processor threads). `apps/pengvin/src/setup/dlssnr/rdna3.patch`, which adds RDNA 3, is adapted from DLSSNR-RDNA3 by mauri870 and upstream's Windows runtime, both under the same license. Model weights come from NVIDIA's `nvngx_dlssnr.dll`, which setup downloads from [RankFTW/rhi-repo](https://github.com/RankFTW/rhi-repo) or takes from the user.
 
+## WingVIn-Guano
+
+[WingVIn-Guano](https://git.gtahub.st/BosequiousBohai/WingVIn-Guano) (GPL-3.0) by BosequiousBohai is a project of its own made from WingVIn. From it come the end of the light probes' loop and the late copies beside it (`probe_inject.rs`, `readback.rs`), the tessellated power cables (`cables.rs`), the game's own thread data for the car mirrors (`planar_mirror.rs`), drawing at once what has its shaders (`pipeline/plan.rs`), one call for a question about memory (`winmem.rs`, `textures_platform.cpp`), a guard for a script's name (`title_guards.rs`) and the idea of ending the start picture in the world (`splash.rs`).
+
+Also from it: how fast finer texture levels are asked for (`mips/pace.rs`), streamed textures and their buffers (`streamed_textures.rs`, `streamed.rs`, `handle_views/seam.rs`), the order and size of file reads (`dstorage.rs`, `dstorage/blocks.rs`), ray tracing trees and copies back (`host_rt/mod.rs`, `native_jobs/body/trees.rs`), narrower waits between passes (`list/commands.rs`, `vk/retile.rs`, `vk/context.rs`, `fog_lay.comp`), the limit for shaders kept warm (`objects/warm.rs`), the benchmark's command (`round/command.rs`), the map unmap's entry (`title_writes.rs`), the bridge for mods with a D3D12 phone (`d3d12_phone_bridge.rs`) and the mouse while a mod's window is open (`window_windows.rs`, `title.rs`).
+
 ## KittenSX
 
 The Windows driver (`patches/windows/mesa.patch`) takes from [KittenSX](https://x.com/KittenSX_pc)'s changes to Mesa (MIT): compressed memory on Radeon RX 9000 cards, two guards against a lack of memory and damaged stored shaders, and the checks of malformed and endless rays. The program takes from it the guards against the title's own crashes and the map marker's place (`crates/pengvin-game/src/title_guards.rs`, `title_fixes.rs`, `script_guard.rs`, `map_marker.rs`, which name their first authors), under the GNU General Public License, version 3 or later. Neural rendering on Windows is made after its adapter and its way of reading NVIDIA's `nvngx_dlssnr.dll` (`crates/pengvin-vk/src/vk/dlssnr/windows`, `apps/pengvin/src/setup/dlssnr`), copyright (C) 2026 the KittenSX contributors, under the GNU General Public License, version 3 or later. WingVIn is not made or supported by the KittenSX project.
+
+How many people and vehicles there are (`apps/pengvin/src/population.rs`): the title's functions for it were found by the Vodka project, how KittenSX scales what they return is followed.
+
+## Tequila
+
+The crash guards for vehicles and missing models (`crates/pengvin-game/src/vehicle_guards.rs`) come from Tequila 1.1.0 by recompdev (GPL-3.0-or-later), one of them by way of Kelvaroq-Resurrectum.
+
+## JF PC Native Controls
+
+Keyboard and mouse in the minigames that need a thumb or a finger by degrees (`crates/rico/src/keyboard_events/hands.rs`): how each screen is told by the title's actions, and the feel of the gym's weights, meditation, the grinder, the gas held part way, mini golf, a stick turned round or held at an angle. Turning and tilting the map with the right mouse button (`crates/pengvin-hle/src/menu_pointer.rs`, `apps/pengvin/src/pengvin_menu/pointer.rs`) and Toggle Aim (`keyboard_events/aim.rs`) follow it too. JF PC Native Controls is a mod by its contributors under the GNU General Public License, version 3; written anew for this program's own input code.
 
 ## lobo claus
 
@@ -739,7 +757,7 @@ Bundled third-party components under `mods/vise/`:
   Copyright (c) 2026 S21.
 - **vicerpf-core 0.2.1** (archive reading, in `plugins/vise-vfs/src/rpf9.hpp`): MIT License,
   Copyright (c) 2026 Ethan Aldrich.
-- **ReVISE** by J5stln, up to 0.2.5 (`acaaacb`), GPL-3.0: its changes to VISE after 1.2.0. Our VISE with them is under the
+- **ReVISE** by J5stln, up to 0.2.7, and the vehicle registration of 0.2.8 rc1, GPL-3.0: its changes to VISE after 1.2.0. Our VISE with them is under the
   GPL-3.0-or-later as the rest of WingVIn.
 
 The MIT License of Luau, Dear ImGui, s21carloader and vicerpf-core:
@@ -765,4 +783,4 @@ The MIT License of Luau, Dear ImGui, s21carloader and vicerpf-core:
 ## sc-haptics
 
 How the 2026 Steam Controller's grips are found and written on Windows (`crates/pengvin-linux/src/input/steam_windows.rs`)
-follows sc-haptics (`device.rs`), GPL-3.0-or-later.
+follows sc-haptics by Joey (`device.rs`), a mod for larp, GPL-3.0-or-later.

@@ -9,8 +9,8 @@ Each key does only what is listed for it: the game picks the right one by situat
 (G pushes someone next to you, taunts while you hold right click on them, and punches in a fight).
 
 MOUSE
-  Left click        Attack / fire, kick someone on the ground, grapple | Zoom at a ZOOM prompt | Map: set waypoint
-  Right click       Aim / lock on (hold) | Driving: take out the gun, or put it away (short click)
+  Left click        Attack / fire, kick someone on the ground, grapple | Zoom at a ZOOM prompt | Map: set waypoint, drag to move it
+  Right click       Aim / lock on (hold; Settings has Toggle Aim) | Driving: take out the gun, or put it away (short click) | Map: back; held and dragged it turns and tilts the map
   Middle click      Focus mode | Map: point of interest
   Mouse wheel       Weapon wheel closed: next weapon clockwise (up) or the other way (down); music open on foot: next / previous station; on the weapon wheel, up = next gun in the slot | Binoculars / scope: zoom (up = in)
   Mouse move        Camera; picks the weapon wheel slot while it is open (left click there: its tabs, its quick slots and, on the Items tab, an item)
@@ -28,8 +28,8 @@ KEYS
   Q                 Enter / exit cover | Radio (tap: next station, hold: wheel) | Menus: previous tab
   E                 Interact | Enter vehicle | Horn | Grapple (unarmed, no gun out) | Grapple | Rob (locked on) | Shop: buy | Item wheel: use item | Sit (hold) | Radio wheel: next station | Menus: next tab
   R                 Take / carry | Pick up | Loot | Drop carried item | Block (hold) / dodge (tap) in a fight | Greet / defuse (locked on) | Greet | Reload | Reload (vehicle) | Shop: sell | Weapon wheel: next tab | Radio wheel: turn on / off
-  F                 Enter / exit vehicle | Context action 2 | Antagonise / threaten (locked on) | Shop: special | Menus: extra option 2
-  G                 Push someone (out of a fight) | Punch / melee attack | Attack while grappling | Vehicle melee (door hit) | Extra lock-on option 1 | Radio wheel: volume
+  F                 Enter / exit vehicle (a locked one: with the slim jim, if you have it) | Context action 2 | Antagonise / threaten (locked on) | Shop: special | Menus: extra option 2
+  G                 Push someone (out of a fight) | Break the window of a locked car | Punch / melee attack | Attack while grappling | Vehicle melee (door hit) | Extra lock-on option 1 | Radio wheel: volume
   H                 Headlights (off, on, high beam) | Hold on foot: music (earbuds, house radio) | Extra lock-on option 2 | Taunt emote
   Z                 Plane: yaw left | Show info / map overview | Radar mode | Menus: previous secondary tab
   X                 Swap camera shoulder | Duck (vehicle) | Radio wheel: previous station | Menus: next secondary tab
@@ -61,7 +61,15 @@ MENUS (also)
   Esc               Pause menu (in play) | Menus, map and phone: back / close | Phone: decline / hang up
   Number pad 8 4 5 6  Right stick (8 up, 5 or 2 down, 4 left, 6 right), everywhere: wheels, menus, hotwiring. NumLock on.
 
+MINIGAMES
+  Gym weights       Hold right click and move the mouse up to lift, down to let down slowly, all the way down to drop; or hold W / S (or the up and down arrows). Left click pushes harder
+  Meditation        Hold right or left click to breathe in; W A S D bring back the left mark, the mouse or the arrows the right one
+  Grinder           Hold left click; mouse down (or S) presses harder, up (or W) less, to stay in the band
+  Holding the gas   Hold the gas key: it rises slowly, let go it falls slowly; the mouse up and down (or the arrows) sets it while the key is held
+  Mini golf         Right click grips, left click held swings back; push the mouse forward or let go to strike
+  Snap gun, prying  W A S D push the stick, a tap turns it a little; it stays where you leave it
+  Turning a screw   Move the mouse in circles, or W A S D
+
 HOTWIRING A CAR
   Mouse             Right side: turns the wire around the dial (move it in a circle)
-  W (tap)           Left side: each tap turns the wire further around; it slides back when you stop
-                    (tap speed: minigame_tap_step / minigame_tap_fall in config/mouse-tune.txt)
+  W A S D           Left side: where the wire points; a tap turns it a little, held it goes on, let go it stays

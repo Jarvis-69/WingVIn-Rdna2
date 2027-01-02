@@ -1,25 +1,25 @@
-From 535f2f692ea343b916afb16e486adc947fb78f69 Mon Sep 17 00:00:00 2001
+From 3bb016871375dbf7c5fee518ddfa3d27590052da Mon Sep 17 00:00:00 2001
 From: wingvin-rdna2 <local@localhost>
 Date: Fri, 1 Jan 2027 23:57:14 +0100
-Subject: [PATCH 1/5] Draw a cable thinner than a pixel as thin as it is
+Subject: [PATCH 03/11] Draw a cable thinner than a pixel as thin as it is
 
 Every pixel a cable touches says how much of it the cable covers, in the lowest bits of its depth, and is mixed with what is around the cable before the upscaler. The last frame's cable takes this frame's wind, after LarpSandwich Native.
 ---
  crates/pengvin-gpu/build.rs                 |   1 +
  crates/pengvin-gpu/src/d3d12x/backend.rs    |   5 +-
- crates/pengvin-gpu/src/d3d12x/cables.rs     | 233 ++++++++++++++++++--
+ crates/pengvin-gpu/src/d3d12x/cables.rs     | 281 ++++++++++++++++----
  crates/pengvin-gpu/src/d3d12x/mod.rs        |   2 +-
  crates/pengvin-gpu/src/external.rs          |   3 +-
- crates/pengvin-gpu/src/external/cables.comp |  84 +++++++
+ crates/pengvin-gpu/src/external/cables.comp |  84 ++++++
  crates/pengvin-gpu/src/external/cables.rs   |  48 ++++
  crates/pengvin-gpu/src/external/steady.rs   |  11 +-
  crates/pengvin-gpu/src/external/xess.rs     |   2 +-
- 9 files changed, 364 insertions(+), 25 deletions(-)
+ 9 files changed, 377 insertions(+), 60 deletions(-)
  create mode 100644 crates/pengvin-gpu/src/external/cables.comp
  create mode 100644 crates/pengvin-gpu/src/external/cables.rs
 
 diff --git a/crates/pengvin-gpu/build.rs b/crates/pengvin-gpu/build.rs
-index b0d1dd11..d53f57e7 100644
+index d37da27c..7d7e6387 100644
 --- a/crates/pengvin-gpu/build.rs
 +++ b/crates/pengvin-gpu/build.rs
 @@ -462,6 +462,7 @@ fn builtins(jobs: &mut Vec<Job<'static>>) {
@@ -31,10 +31,10 @@ index b0d1dd11..d53f57e7 100644
          ("external", "materials"),
          ("external", "layers"),
 diff --git a/crates/pengvin-gpu/src/d3d12x/backend.rs b/crates/pengvin-gpu/src/d3d12x/backend.rs
-index a3f26a41..2cbe055e 100644
+index bb4f3ad0..f969f09a 100644
 --- a/crates/pengvin-gpu/src/d3d12x/backend.rs
 +++ b/crates/pengvin-gpu/src/d3d12x/backend.rs
-@@ -2425,7 +2425,7 @@ impl<'a> Recipe<'a> {
+@@ -2431,7 +2431,7 @@ impl<'a> Recipe<'a> {
              .or_else(|| super::hit_cutouts::take_turns(self.id, &self.code))
              .or_else(|| super::fog_tiles::keep_on_screen(self.id, &self.code))
              .or_else(|| super::water_detail::keep(self.id, &self.code))
@@ -43,7 +43,7 @@ index a3f26a41..2cbe055e 100644
              .map_or(Program::Title, Program::Corrected);
      }
  
-@@ -2699,7 +2699,8 @@ pub(super) fn shader_options(code: &[u8], stage: HwStage, input: &StageInputs) -
+@@ -2707,7 +2707,8 @@ pub(super) fn shader_options(code: &[u8], stage: HwStage, input: &StageInputs) -
      options_for(pengvin_shader::spirv::program_id(code), code, stage, input.clone())
  }
  
@@ -54,13 +54,15 @@ index a3f26a41..2cbe055e 100644
      // A test in front of every pixel is a discard, and an AMD card then writes depth late: only the draws that hide
      // pixels (`Targets::masked`) pay for it.
 diff --git a/crates/pengvin-gpu/src/d3d12x/cables.rs b/crates/pengvin-gpu/src/d3d12x/cables.rs
-index dcec1e4e..8e0b58a0 100644
+index 1b00d3d5..459c63d4 100644
 --- a/crates/pengvin-gpu/src/d3d12x/cables.rs
 +++ b/crates/pengvin-gpu/src/d3d12x/cables.rs
-@@ -1,38 +1,233 @@
+@@ -1,49 +1,133 @@
 -//! Power cables. The title draws a thin cable up to half again as wide as it is, and takes pixels back out of it by
 -//! noise that changes every frame. An upscaler gets loose pixels for a cable and makes a frayed rope of them. Here a
--//! cable keeps its own width and all of its pixels.
+-//! cable keeps its own width, and what the noise would take away goes from its two edges instead: a cable far away gets
+-//! thin and stays a line, one pixel wide, until it is really half as wide as that; from there on it fades with the
+-//! distance, as the title's own does.
 +//! Power cables. The title draws a cable up to a pixel wider than it is, takes pixels back out of it by noise that
 +//! changes every frame, and lets it fade with distance. An upscaler gets loose pixels for a cable and makes a frayed rope
 +//! of them. With all of its pixels a cable thinner than a pixel is a heavy dark line instead, in steps, and lines far away
@@ -73,6 +75,8 @@ index dcec1e4e..8e0b58a0 100644
 +//! The title bends a cable of the last frame by another wind than it drew it with, by up to 2.5 cm in the middle of a
 +//! span. An upscaler then lays each picture beside the last, and a cable is two strands. Here it has this frame's wind in
 +//! both, and moves as the camera moves it. Found by LarpSandwich Native (`tools/pack/src/changes/wires.rs`).
++//!
++//! WingVIn 0.1.23 has a way of its own, a line at least one pixel wide. It is what `dev.gpu.thin_cables = false` gives.
 +
 +use pengvin_shader::spirv::{ShaderOptions, StageInputs};
 +
@@ -103,7 +107,7 @@ index dcec1e4e..8e0b58a0 100644
 +    wind: Word,
  }
  
--const PROGRAMS: [Program; 2] = [
+-const PROGRAMS: [Program; 4] = [
 -    Program {
 -        id: 0x0940_5c08,
 -        bytes: 1944,
@@ -118,18 +122,23 @@ index dcec1e4e..8e0b58a0 100644
          bytes: 2712,
 -        // The half of its width a cable gains at most, in this frame and in the last one: none.
          words: &[(0x574, 0x100e_0ef0, 0x100e_0e80), (0x6f0, 0x1c45_e480, 0x1c45_0080)],
+-    },
+-    Program {
+-        id: 0x09a6_2e8f,
+-        bytes: 1944,
+-        // PN-triangle tessellated deferred cable pixel stage (`tessellation = "high"`).
+-        words: &[(0xb8, 0x7c02_0b04, 0x7c02_0904)],
 +        wind: (0x5cc, 0xfa00_011c, 0xfa00_00dc),
-+    },
-+    Program {
-+        id: 0x79e1_31ac,
-+        bytes: 6808,
-+        words: &[(0x724, 0x1044_44f0, 0x1044_4480), (0x8f4, 0x562a_24f0, 0x562a_2480)],
+     },
+     Program {
+         id: 0x79e1_31ac,
+         bytes: 6808,
+-        // PN-triangle tessellated deferred cable mesh stage: previous-frame and current-frame half-width expansion.
+         words: &[(0x724, 0x1044_44f0, 0x1044_4480), (0x8f4, 0x562a_24f0, 0x562a_2480)],
 +        wind: (0x7a0, 0xfa00_011c, 0xfa00_00dc),
      },
  ];
  
--pub(super) fn keep_whole(id: u32, code: &[u8]) -> Option<Vec<u8>> {
--    let program = PROGRAMS.iter().find(|p| p.id == id && p.bytes == code.len())?;
 +/// The same program twice, for the two meshes.
 +const PIXELS: [u32; 2] = [0x0940_5c08, 0x09a6_2e8f];
 +const PIXEL_BYTES: usize = 1944;
@@ -195,6 +204,45 @@ index dcec1e4e..8e0b58a0 100644
 +/// `exp mrtz, v32, off, off, off`
 +const EXPORT_DEPTH: [u32; 2] = [0xf800_0081, 0x8080_8020];
 +
+ /// The least width of a cable, in pixels before the upscaler. Under one pixel it misses pixels in every frame and breaks up in
+ /// motion, Native AA or not (0.6, 1 Jan).
+ const LEAST: u32 = 1.0_f32.to_bits();
+ 
+ /// In both pixel programs: from here on the title works out the noise it compares with the cable's coverage at 0xb8.
+-const NOISE: usize = 0x68;
++const NOISE_AT: usize = 0x68;
+ const TITLE_NOISE: [u32; 20] = [
+     0xc810_0300, 0xc811_0301, 0x0606_06f0, 0x0604_04f0, 0xbf8c_c07f,
+     0x8012_8911, 0x8712_bf12, 0x7e0a_0c12, 0xd54b_0006, 0x040e_0a0d,
+@@ -63,8 +147,9 @@ const FROM_THE_MIDDLE: [u32; 20] = [
+     0xbf8c_c07f,
+ ];
+ 
++/// WingVIn 0.1.23's own way, for when [`THIN`] is off: a cable at least one pixel wide.
+ fn thinned(code: &[u8]) -> Option<Vec<u8>> {
+-    let place = NOISE..NOISE + 4 * TITLE_NOISE.len();
++    let place = NOISE_AT..NOISE_AT + 4 * TITLE_NOISE.len();
+     let theirs = code.get(place.clone())?;
+     if !theirs.chunks_exact(4).zip(TITLE_NOISE).all(|(word, title)| word == title.to_le_bytes()) {
+         return None;
+@@ -74,7 +159,7 @@ fn thinned(code: &[u8]) -> Option<Vec<u8>> {
+         word.copy_from_slice(&new.to_le_bytes());
+     }
+     if let Some(least) = std::env::var("PENGVIN_TEST_CABLE_LEAST").ok().and_then(|v| v.parse::<f32>().ok()) {
+-        ours[NOISE + 4 * 13..][..4].copy_from_slice(&least.to_le_bytes());
++        ours[NOISE_AT + 4 * 13..][..4].copy_from_slice(&least.to_le_bytes());
+     }
+     Some(ours)
+ }
+@@ -84,25 +169,58 @@ pub(super) fn is_cascade_shadow_cable(ids: &[u32]) -> bool {
+         || (ids.contains(&0x09ab_1261) && ids.contains(&0x573b_b7d2))
+ }
+ 
+-pub(super) fn keep_whole(id: u32, code: &[u8]) -> Option<Vec<u8>> {
+-    // (Test) `PENGVIN_TEST_CABLES`: 0 as the title draws them, 1 never thinner, as up to 0.1.22.
+-    static TEST: std::sync::LazyLock<Option<u8>> = std::sync::LazyLock::new(|| std::env::var("PENGVIN_TEST_CABLES").ok()?.parse().ok());
+-    if *TEST == Some(0) {
+-        return None;
 +fn word(code: &[u8], at: usize) -> Option<u32> {
 +    Some(u32::from_le_bytes(code.get(at..at + 4)?.try_into().ok()?))
 +}
@@ -212,7 +260,12 @@ index dcec1e4e..8e0b58a0 100644
 +        if input.vgprs != 0 {
 +            input.vgprs = VECTORS[1];
 +        }
-+    }
+     }
+-    let program = PROGRAMS
+-        .iter()
+-        .find(|p| p.id == id && p.bytes == code.len())?;
+-    if program.words[0].0 == 0xb8 && *TEST != Some(1) && let Some(thin) = thinned(code) {
+-        return Some(thin);
 +}
 +
 +/// What it adds goes behind the program, which keeps every other instruction where it is.
@@ -224,7 +277,7 @@ index dcec1e4e..8e0b58a0 100644
 +        words[at / 4 + 1] = S_NOP;
 +        words.extend(ours);
 +        words.push(s_branch(words.len(), back / 4)?);
-+    }
+     }
 +    Some(words.iter().flat_map(|word| word.to_le_bytes()).collect())
 +}
 +
@@ -233,7 +286,7 @@ index dcec1e4e..8e0b58a0 100644
 +        if thins(id, code) && options.ps_input_addr == INPUTS | DEPTH_INPUT && options.ps_z_format == DEPTH_FORMAT {
 +            return say_cover(code);
 +        }
-+        return replaced(code, &[NOISE]);
++        return thinned(code).or_else(|| replaced(code, &[NOISE]));
 +    }
 +    let mesh = MESHES.iter().find(|p| p.id == id && p.bytes == code.len())?;
 +    let whole = replaced(code, mesh.words)?;
@@ -254,17 +307,29 @@ index dcec1e4e..8e0b58a0 100644
      }
      Some(whole)
  }
-+
-+#[cfg(test)]
-+mod tests {
-+    use super::*;
-+
+@@ -111,26 +229,81 @@ pub(super) fn keep_whole(id: u32, code: &[u8]) -> Option<Vec<u8>> {
+ mod tests {
+     use super::*;
+ 
+-    #[test]
+-    fn the_tessellated_cable_keeps_its_width_and_pixels() {
+-        for (id, bytes, words) in [(0x09a6_2e8f, 1944, &[(0xb8, 0x7c02_0b04_u32, 0x7c02_0904_u32)][..]), (0x79e1_31ac, 6808, &[(0x724, 0x1044_44f0, 0x1044_4480), (0x8f4, 0x562a_24f0, 0x562a_2480)][..])] {
+-            let mut code = vec![0u8; bytes];
+-            for &(at, title, _) in words {
+-                code[at..at + 4].copy_from_slice(&title.to_le_bytes());
+-            }
+-            let whole = keep_whole(id, &code).expect("known");
+-            for &(at, _, ours) in words {
+-                assert_eq!(whole[at..at + 4], ours.to_le_bytes());
+-            }
 +    /// Does nothing, but for the title's words where ours go.
 +    fn program() -> Vec<u8> {
 +        let mut words = vec![S_NOP; PIXEL_BYTES / 4];
 +        for (at, word) in KNOWN {
 +            words[at / 4] = word;
-+        }
+         }
+-        let mut code = vec![0u8; 1944];
+-        for (word, title) in code[NOISE..].chunks_exact_mut(4).zip(TITLE_NOISE) {
 +        *words.last_mut().unwrap() = 0xbf81_0000;
 +        words.iter().flat_map(|word| word.to_le_bytes()).collect()
 +    }
@@ -309,10 +374,38 @@ index dcec1e4e..8e0b58a0 100644
 +            "s_branch label_06B4",
 +        ]);
 +    }
-+}
-\ No newline at end of file
++
++    #[test]
++    fn with_the_switch_off_a_cable_is_a_pixel_wide() {
++        let mut code = vec![0u8; PIXEL_BYTES];
++        for (word, title) in code[NOISE_AT..].chunks_exact_mut(4).zip(TITLE_NOISE) {
+             word.copy_from_slice(&title.to_le_bytes());
+         }
+-        assert!(thinned(&code).is_some_and(|ours| ours[NOISE + 4 * 18..][..4] == 0x0002_0b05_u32.to_le_bytes()));
+-        code[NOISE] ^= 1;
++        assert!(thinned(&code).is_some_and(|ours| ours[NOISE_AT + 4 * 18..][..4] == 0x0002_0b05_u32.to_le_bytes()));
++        code[NOISE_AT] ^= 1;
+         assert!(thinned(&code).is_none());
+         assert!(is_cascade_shadow_cable(&[0xbbd7_7fec, 0xeec1_2969, 0, 0]));
+         assert!(!is_cascade_shadow_cable(&[0xbbd7_7fec, 0x573b_b7d2, 0, 0]));
+     }
++
++    #[test]
++    fn a_mesh_keeps_its_width_and_takes_this_frames_wind() {
++        for mesh in &MESHES {
++            let mut code = vec![0u8; mesh.bytes];
++            for &(at, title, _) in mesh.words.iter().chain([&mesh.wind]) {
++                code[at..at + 4].copy_from_slice(&title.to_le_bytes());
++            }
++            let whole = replaced(&replaced(&code, mesh.words).expect("its width"), &[mesh.wind]).expect("its wind");
++            for &(at, _, ours) in mesh.words.iter().chain([&mesh.wind]) {
++                assert_eq!(whole[at..at + 4], ours.to_le_bytes());
++            }
++        }
++    }
+ }
 diff --git a/crates/pengvin-gpu/src/d3d12x/mod.rs b/crates/pengvin-gpu/src/d3d12x/mod.rs
-index b17a80ee..6934c26c 100644
+index 34afa647..f6530638 100644
 --- a/crates/pengvin-gpu/src/d3d12x/mod.rs
 +++ b/crates/pengvin-gpu/src/d3d12x/mod.rs
 @@ -22,7 +22,7 @@ pub mod marks;
@@ -325,7 +418,7 @@ index b17a80ee..6934c26c 100644
  pub mod command_stats;
  pub(crate) mod compiler;
 diff --git a/crates/pengvin-gpu/src/external.rs b/crates/pengvin-gpu/src/external.rs
-index 9a565c84..9b4657ee 100644
+index c5e80f6b..86a11fa0 100644
 --- a/crates/pengvin-gpu/src/external.rs
 +++ b/crates/pengvin-gpu/src/external.rs
 @@ -10,6 +10,7 @@ use crate::object::This;
@@ -336,7 +429,7 @@ index 9a565c84..9b4657ee 100644
  pub mod camera;
  mod car_paint;
  pub mod capture;
-@@ -395,7 +396,7 @@ pub fn upscale(
+@@ -396,7 +397,7 @@ pub fn upscale(
          let (color_source, color, color_repaired) = match lights {
              Some(lights) => {
                  let hair = if fsr4 { steady::Hair::of(&color_source, depth.image, motion.image) } else { None };
@@ -490,7 +583,7 @@ index 00000000..21556458
 +    Ok(())
 +}
 diff --git a/crates/pengvin-gpu/src/external/steady.rs b/crates/pengvin-gpu/src/external/steady.rs
-index 63365f12..e9903916 100644
+index 9d88bb34..927a725f 100644
 --- a/crates/pengvin-gpu/src/external/steady.rs
 +++ b/crates/pengvin-gpu/src/external/steady.rs
 @@ -70,7 +70,16 @@ impl Lights {
@@ -524,3 +617,6 @@ index 60d132b0..de0d9fb4 100644
          }
          sync::hold(cmd, (color, motion, depth, destination, out.clone()));
          transition(
+-- 
+2.56.1.windows.1
+

@@ -1,0 +1,43 @@
+From dc7689c847a3dad44fe8d4bb278a95f5535c2337 Mon Sep 17 00:00:00 2001
+From: WingVIn test build <build@localhost>
+Date: Fri, 1 Jan 2027 13:45:48 +0100
+Subject: [PATCH 02/11] Frame generation: PENGVIN_TEST_REAL_PIECES sets how
+ many pieces a real frame is cut into
+
+---
+ crates/pengvin-vk/src/vk/cuts.rs | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/crates/pengvin-vk/src/vk/cuts.rs b/crates/pengvin-vk/src/vk/cuts.rs
+index 4470db4d..ef514b55 100644
+--- a/crates/pengvin-vk/src/vk/cuts.rs
++++ b/crates/pengvin-vk/src/vk/cuts.rs
+@@ -29,6 +29,16 @@ const MOST_PIECES: usize = 2;
+ /// compositor waits for the end of a piece.
+ const REAL_PIECES: usize = 3;
+ 
++/// (Test) `PENGVIN_TEST_REAL_PIECES=2`: a real frame's get no third piece. Where presents are copied ahead of their time
++/// (`Hold` in `dlssg.rs`) a real frame may no longer wait for them.
++fn real_pieces() -> usize {
++    static ASKED: OnceLock<usize> = OnceLock::new();
++    *ASKED.get_or_init(|| match std::env::var("PENGVIN_TEST_REAL_PIECES") {
++        Ok(asked) if asked == "2" => MOST_PIECES,
++        _ => REAL_PIECES,
++    })
++}
++
+ /// The submissions of one queue the kernel takes before it holds the next submit call back until one is finished:
+ /// amdgpu's `sched_jobs`, the same for every card unless the user sets it at boot.
+ fn limit() -> u64 {
+@@ -105,7 +115,7 @@ impl InTheWay {
+         let on = |left: &[u8; TURNS]| left.get(turn).is_some_and(|&left| left > 0);
+         let pieces = match self.steady >= Self::STEADY && on(&self.cut_for) {
+             false => 1,
+-            true if on(&self.real_for) => REAL_PIECES,
++            true if on(&self.real_for) => real_pieces(),
+             true => MOST_PIECES,
+         };
+         (turn, pieces)
+-- 
+2.56.1.windows.1
+

@@ -1,0 +1,197 @@
+From 3eb5527a65e4593ecce7958700c23a3c74ce1cd4 Mon Sep 17 00:00:00 2001
+From: fork <fork@localhost>
+Date: Sat, 2 Jan 2027 04:27:00 +0100
+Subject: [PATCH 09/11] Textures reach as far as the card has room for, told in
+ bytes
+
+Since 0.1.23 a full card keeps 256 MiB of textures that are no longer shown, so its crowding stays at half at most, and the reach would never have gone back on a full card.
+---
+ crates/pengvin-core/src/gpu/streamed.rs   |  3 ++
+ crates/pengvin-game/src/mips/ahead.rs     | 34 +++++++++++------------
+ crates/pengvin-game/src/mips/fake.rs      |  3 ++
+ crates/pengvin-game/src/mips/hold.rs      |  4 ++-
+ crates/pengvin-gpu/src/d3d12x/streamed.rs | 13 +++++++++
+ 5 files changed, 39 insertions(+), 18 deletions(-)
+
+diff --git a/crates/pengvin-core/src/gpu/streamed.rs b/crates/pengvin-core/src/gpu/streamed.rs
+index d66bf0ce..ba430e70 100644
+--- a/crates/pengvin-core/src/gpu/streamed.rs
++++ b/crates/pengvin-core/src/gpu/streamed.rs
+@@ -167,6 +167,9 @@ pub trait MipStream: Send + Sync {
+     fn kind(&self, handle: u64) -> Option<Kind>;
+     fn release(&self, handles: &[u64]);
+     fn crowding(&self) -> f32;
++    /// Bytes shown textures may still take of the card: what is free beyond its reserve, and what is kept of others beyond
++    /// the least a full card keeps.
++    fn card_room(&self) -> u64;
+     fn reads_in_flight(&self) -> u64;
+     fn level(&self, handle: u64, level: u32, slice: u32) -> Result<Plain, ReadError>;
+     fn try_level(&self, handle: u64, level: u32, slice: u32) -> Result<Option<Plain>, ReadError>;
+diff --git a/crates/pengvin-game/src/mips/ahead.rs b/crates/pengvin-game/src/mips/ahead.rs
+index 614026c8..0646ce52 100644
+--- a/crates/pengvin-game/src/mips/ahead.rs
++++ b/crates/pengvin-game/src/mips/ahead.rs
+@@ -32,10 +32,10 @@ const SHRINKS: f32 = 0.5;
+ /// The pressure of the title's pool up to which it grows, and from which it shrinks.
+ const ROOMY: f32 = 0.5;
+ const FULL: f32 = 0.9;
+-/// The same of the card. Its room is mostly textures that are no longer shown, and what is shown goes before those: some
+-/// 300 MB of them stay on a card of 16 GB.
+-const CARD_ROOMY: f32 = 0.7;
+-const CARD_FULL: f32 = 0.95;
++/// What shown textures may still take of the card, from which on it grows and up to which it shrinks. That is mostly textures
++/// that are no longer shown, and what is shown goes before those: some 300 MB of them stay on a card of 16 GB.
++const CARD_ROOMY: u64 = 300 << 20;
++const CARD_FULL: u64 = 50 << 20;
+ const TELL_EVERY: Duration = Duration::from_secs(10);
+ 
+ pengvin_core::switch!(
+@@ -73,9 +73,9 @@ struct Seen {
+     zoom: f32,
+     at: [f32; 3],
+     pressure: f32,
+-    /// The two it is the larger of: the title's pool, and the card.
++    /// How full the title's pool is, and what there is on the card for textures.
+     pool: f32,
+-    card: f32,
++    spare: u64,
+     reads: u64,
+     /// So many levels finer than the picture is drawn its textures are read, for the upscaler.
+     finer: f32,
+@@ -113,9 +113,9 @@ impl Ahead {
+     /// choice of its texture streaming has that turned off. So from some way off a surface is coarser than the picture
+     /// has room for, until it is up to three times nearer. Found by LarpSandwich Native (`engine/texture_distance.rs`).
+     fn reach_out(&mut self, since: f32, seen: &Seen) {
+-        let to = if seen.pool >= FULL || seen.card >= CARD_FULL {
++        let to = if seen.pool >= FULL || seen.spare <= CARD_FULL {
+             0.0
+-        } else if seen.pool <= ROOMY && seen.card <= CARD_ROOMY && seen.reads < BUSY_READS && !seen.loads {
++        } else if seen.pool <= ROOMY && seen.spare >= CARD_ROOMY && seen.reads < BUSY_READS && !seen.loads {
+             seen.finer
+         } else {
+             self.finer
+@@ -158,9 +158,9 @@ fn look_with(t: &At) {
+         if !(zoom.is_finite() && zoom > 0.0) {
+             return;
+         }
+-        let hold::Room { pressure, pool, card, loads, need } = hold::room(t);
++        let hold::Room { pressure, pool, card, spare, loads, need } = hold::room(t);
+         let finer = if FAR_TEXTURES.on() { (-(t.world_mip_bias)()).clamp(0.0, 2.0) } else { 0.0 };
+-        let seen = Seen { zoom, at: get(viewer + POSITION), pressure, pool, card, reads: t.layer.reads_in_flight(), finer, loads };
++        let seen = Seen { zoom, at: get(viewer + POSITION), pressure, pool, spare, reads: t.layer.reads_in_flight(), finer, loads };
+         let now = Instant::now();
+         // The title's own share, 1 but where a mod has it make up for the upscaler. By the square of the distance, as all of this.
+         let own = get::<f32>(t.addr(g.detail_per_zoom));
+@@ -172,7 +172,7 @@ fn look_with(t: &At) {
+                 ahead.told = Some(now);
+                 let (used, budget) = hold::pool(t);
+                 tracing::info!(
+-                    times = detail.sqrt(), wanted = finer.exp2(), pressure, card, loads, need_mib = need >> 20,
++                    times = detail.sqrt(), wanted = finer.exp2(), pressure, card, card_room_mib = spare >> 20, loads, need_mib = need >> 20,
+                     reads_mib = seen.reads >> 20, used_mib = used >> 20, budget_mib = budget >> 20,
+                     "streaming: how much farther off textures are sharp"
+                 );
+@@ -212,7 +212,7 @@ mod tests {
+     use super::*;
+ 
+     fn seen(pressure: f32, reads: u64) -> Seen {
+-        Seen { zoom: 1.0, at: [0.0; 3], pressure, pool: pressure, card: 0.0, reads, finer: 1.5, loads: false }
++        Seen { zoom: 1.0, at: [0.0; 3], pressure, pool: pressure, spare: u64::MAX, reads, finer: 1.5, loads: false }
+     }
+ 
+     /// After so many seconds of it, at 50 frames a second.
+@@ -234,12 +234,12 @@ mod tests {
+         assert_eq!(after(&mut ahead, 10.0, &seen(0.2, 0)), 1.5);
+         assert!((after(&mut ahead, 1.0, &seen(1.0, 0)) - 1.0).abs() < 1e-3, "back faster than it came");
+         assert_eq!(after(&mut ahead, 10.0, &seen(1.0, 0)), 0.0, "never below the title's");
+-        let card = |card| Seen { card, ..seen(0.2, 0) };
+-        assert_eq!(after(&mut ahead, 1.0, &card(0.8)), 0.0);
+-        let there = after(&mut ahead, 2.0, &card(0.6));
++        let card = |spare: u64| Seen { spare: spare << 20, ..seen(0.2, 0) };
++        assert_eq!(after(&mut ahead, 1.0, &card(200)), 0.0);
++        let there = after(&mut ahead, 2.0, &card(400));
+         assert!((there - 0.5).abs() < 1e-3, "what is no longer shown makes room on the card");
+-        assert_eq!(after(&mut ahead, 1.0, &card(0.9)), there);
+-        assert_eq!(after(&mut ahead, 2.0, &card(1.0)), 0.0);
++        assert_eq!(after(&mut ahead, 1.0, &card(100)), there);
++        assert_eq!(after(&mut ahead, 2.0, &card(0)), 0.0, "a full card, however much of others it keeps");
+         ahead.finer = 1.5;
+         ahead.reach_out(0.02, &Seen { finer: 0.0, ..seen(0.2, 0) });
+         assert_eq!(ahead.finer, 0.0, "nothing without an upscaler");
+diff --git a/crates/pengvin-game/src/mips/fake.rs b/crates/pengvin-game/src/mips/fake.rs
+index b27f7b40..866049ce 100644
+--- a/crates/pengvin-game/src/mips/fake.rs
++++ b/crates/pengvin-game/src/mips/fake.rs
+@@ -317,6 +317,9 @@ impl MipStream for Fake {
+     fn crowding(&self) -> f32 {
+         0.0
+     }
++    fn card_room(&self) -> u64 {
++        u64::MAX
++    }
+     fn reads_in_flight(&self) -> u64 {
+         0
+     }
+diff --git a/crates/pengvin-game/src/mips/hold.rs b/crates/pengvin-game/src/mips/hold.rs
+index 3a1a8a2a..7e43efaf 100644
+--- a/crates/pengvin-game/src/mips/hold.rs
++++ b/crates/pengvin-game/src/mips/hold.rs
+@@ -201,6 +201,8 @@ pub(super) struct Room {
+     /// The two it is the larger of.
+     pub pool: f32,
+     pub card: f32,
++    /// What shown textures may still take of the card.
++    pub spare: u64,
+     /// The world of a start or of a far jump still loads.
+     pub loads: bool,
+     pub need: u64,
+@@ -211,7 +213,7 @@ pub(super) fn room(t: &At) -> Room {
+     let mut hold = locked(&t.state.hold);
+     let card = t.layer.crowding();
+     let pressure = hold.measure(Instant::now(), used, budget, card);
+-    Room { pressure, pool: hold.pool(used, budget), card, loads: hold.surge.load.is_some(), need: hold.need(budget) }
++    Room { pressure, pool: hold.pool(used, budget), card, spare: t.layer.card_room(), loads: hold.surge.load.is_some(), need: hold.need(budget) }
+ }
+ 
+ /// The player started, or jumped far: the pool fills anew.
+diff --git a/crates/pengvin-gpu/src/d3d12x/streamed.rs b/crates/pengvin-gpu/src/d3d12x/streamed.rs
+index a5118654..d43c7ea8 100644
+--- a/crates/pengvin-gpu/src/d3d12x/streamed.rs
++++ b/crates/pengvin-gpu/src/d3d12x/streamed.rs
+@@ -222,6 +222,14 @@ pub fn room_and_ease() -> (u64, u64) {
+     (ROOM[0].load(Relaxed), ROOM[1].load(Relaxed))
+ }
+ 
++/// As the first of [`ROOM`], without the least that is kept on a full card: 0 is a full card, which [`Front::crowding`] never
++/// tells while the least is kept.
++static SPARE: AtomicU64 = AtomicU64::new(0);
++
++pub(crate) fn spare_room() -> u64 {
++    SPARE.load(Relaxed)
++}
++
+ /// The card's own memory in MiB; 0 before the first frame.
+ pub fn card_mib() -> u64 {
+     CARD_MIB.load(Relaxed)
+@@ -1495,6 +1503,10 @@ impl MipStream for Front {
+         f32::from_bits(self.crowding.load(Relaxed))
+     }
+ 
++    fn card_room(&self) -> u64 {
++        spare_room()
++    }
++
+     fn reads_in_flight(&self) -> u64 {
+         self.model.read_bytes()
+     }
+@@ -1740,6 +1752,7 @@ impl Front {
+             });
+             self.crowding.store(crowding.to_bits(), Relaxed);
+             ROOM[0].store(room.map_or(0, |room| kept.saturating_add(room.growth)), Relaxed);
++            SPARE.store(room.map_or(0, |room| kept.saturating_sub(room.least).saturating_add(room.growth)), Relaxed);
+             ROOM[1].store(room.map_or(0, |room| room.ease), Relaxed);
+         }
+         self.hosts.heap().trim_spilled();
+-- 
+2.56.1.windows.1
+

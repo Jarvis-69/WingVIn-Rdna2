@@ -1,0 +1,95 @@
+From aa820febb4162a507cba05ba6c0e89f8c380fa0a Mon Sep 17 00:00:00 2001
+From: fork <fork@localhost>
+Date: Sat, 2 Jan 2027 05:18:00 +0100
+Subject: [PATCH 11/11] Compact loaded structures only where builds share the
+ pictures' queue
+
+A test that measured them on a compute queue hung an RX 6900 XT. On the pictures' queue 900 of them went from 57,675 to 40,068 KiB, and 131,072 rays found the same before, while and after.
+---
+ .../pengvin-gpu/src/host_rt/compact_tests.rs  | 20 +++++++++++++------
+ crates/pengvin-gpu/src/host_rt/mod.rs         |  7 +++++--
+ 2 files changed, 19 insertions(+), 8 deletions(-)
+
+diff --git a/crates/pengvin-gpu/src/host_rt/compact_tests.rs b/crates/pengvin-gpu/src/host_rt/compact_tests.rs
+index 69ea51ee..495304f7 100644
+--- a/crates/pengvin-gpu/src/host_rt/compact_tests.rs
++++ b/crates/pengvin-gpu/src/host_rt/compact_tests.rs
+@@ -142,11 +142,17 @@ impl Town {
+         let (pictures, builds) = (ctx.graphics_queue().family(), ctx.compute_queue().family());
+         eprintln!("queues: pictures {pictures}, builds {builds}");
+         assert_eq!(pictures == builds, !compute_lanes, "the builds go to the other kind of queue");
+-        let engine = HostRtEngine::new(ctx).expect("engine");
+-        assert!(engine.device.rdna2 && !engine.records, "a card of another kind");
++        let mut engine = HostRtEngine::new(ctx).expect("engine");
++        assert!(engine.device.rdna2 != compute_lanes && !engine.records, "a card of another kind");
++        if compute_lanes {
++            Arc::get_mut(&mut engine.device).expect("no one else has it yet").rdna2 = true;
++        }
+         let runner = Runner::new(ctx).unwrap();
+         let log = runner.buffer(RAYS * 16).unwrap();
+-        Self { ctx, runner, engine, log, held: Vec::new(), next: 1 << 32 }
++        // Past the title's memory: a top tree the title places inside it is built right there, and here nothing lies in it.
++        let next = 0x5a00_0000_0000;
++        assert!(crate::um::card_buffer_at(next, 1 << 40).is_none(), "the title's memory reaches up there");
++        Self { ctx, runner, engine, log, held: Vec::new(), next }
+     }
+ 
+     fn upload(&mut self, data: &[u8]) -> u64 {
+@@ -215,6 +221,7 @@ impl Town {
+         self.submit(std::slice::from_ref(&scene.top));
+         unsafe { self.log.mapped.write_bytes(0x5a, RAYS * 16) };
+         let top = self.engine.lookup_tlas(scene.top.dest_va).expect("a top tree");
++        assert_eq!(top.in_ram(), Some(false), "the top tree lies in our pool on the card");
+         let seen = [Seen { binding: 0, held: Held::AccelerationStructure(top.handle) }, Seen { binding: 1, held: Held::Storage(&self.log) }];
+         let pipeline = self.runner.native(&scene.code, 64, &seen).unwrap();
+         self.runner.dispatch_native(&pipeline, &seen, [RAYS as u32 / 64, 1, 1]).unwrap();
+@@ -274,9 +281,10 @@ impl Town {
+         eprintln!("{what}: {} KiB became {} KiB in {steps} steps, {:.1} %", whole >> 10, small >> 10, small as f64 * 100.0 / whole as f64);
+ 
+         self.presented();
+-        let other = boxes(900, &mut Rng(0x1234_5678));
++        let other = boxes(120, &mut Rng(0x1234_5678));
+         let first = self.place(&other);
+-        let over: Vec<OwnedBuild> = (0..12).map(|k| OwnedBuild { dest_va: first.dest_va + (k << 16), ..first.clone() }).collect();
++        let over: Vec<OwnedBuild> = (0..60).map(|k| OwnedBuild { dest_va: first.dest_va + (k << 20), ..first.clone() }).collect();
++        self.next += 60 << 20;
+         self.submit(&over);
+         assert!(self.trace(&scene) == before, "{what}: another picture after the old ones' memory was used again");
+         over.iter().for_each(|build| self.free(build.dest_va));
+@@ -294,7 +302,7 @@ fn loaded_structures_move_and_rays_find_the_same() {
+     let cache = tempfile::tempdir().unwrap();
+     let mut card = Town::new(cache.path());
+     let mut rng = Rng(0x9e37_79b9);
+-    card.compact("one", &[boxes(2, &mut rng)]);
++    card.compact("one", &[sheet(6)]);
+     let few = town(14, &mut rng);
+     card.compact("a few", &few);
+     let many = town(900, &mut rng);
+diff --git a/crates/pengvin-gpu/src/host_rt/mod.rs b/crates/pengvin-gpu/src/host_rt/mod.rs
+index 76d5caee..a5c7aad3 100644
+--- a/crates/pengvin-gpu/src/host_rt/mod.rs
++++ b/crates/pengvin-gpu/src/host_rt/mod.rs
+@@ -771,7 +771,8 @@ struct Device {
+     records: bool,
+     /// The card has memory to spare for structures made for tracing: NVIDIA's are half as large again.
+     roomy: bool,
+-    /// An RDNA 2 card with RADV, which leaves a structure as large as its triangles might have needed.
++    /// An RDNA 2 card with RADV, which leaves a structure as large as its triangles might have needed. Only where builds go to
++    /// the queue of the pictures: on a compute queue a test that measured them hung the card (2 Jan 2027), and why is not known.
+     rdna2: bool,
+     budgets: Option<Arc<Mutex<PrebuildBudgetTracker>>>,
+     calls: Count,
+@@ -1588,7 +1589,9 @@ impl Device {
+             position_fetch: ctx.extensions.ray_tracing_position_fetch,
+             records: crate::um::shared() && active(),
+             roomy: card_bytes(ctx) >= ROOMY_CARD,
+-            rdna2: ctx.driver_id == VK_DRIVER_ID_MESA_RADV && ctx.host().generation() == Some(pengvin_shader::HostGfx::Gfx10_3),
++            rdna2: ctx.driver_id == VK_DRIVER_ID_MESA_RADV
++                && ctx.host().generation() == Some(pengvin_shader::HostGfx::Gfx10_3)
++                && ctx.compute_queue().family() == ctx.graphics_queue().family(),
+             budgets,
+             calls: Count::default(),
+         }
+-- 
+2.56.1.windows.1
+

@@ -1,8 +1,42 @@
 # Benchmarks
 
-Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The tests below use different routes and settings, so compare figures only within one table. The runs of 1 January 2027 (all of 0.1.22, and the second one of 0.1.21) use the settings this fork had up to `v0.1.22-r3`: 3440x1440, HDR and motion blur at 0.5. The runs of 2 January 2027 (r5 against the original and against r4) had HDR on and no motion blur. HDR off, as published since r4, has not been benchmarked, nor has any 16:9 screen. The earlier runs had `display.fsr_sharpness` at 0.0 and `display.hdr_peak` at 400.
+Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The tests below use different routes and settings, so compare figures only within one table. The runs of 1 January 2027 (all of 0.1.22, and the second one of 0.1.21) use the settings this fork had up to `v0.1.22-r3`: 3440x1440, HDR and motion blur at 0.5. The runs of 2 January 2027 (r6 and r5) had HDR on and no motion blur. HDR off, as published since r4, has not been benchmarked, nor has any 16:9 screen. The earlier runs had `display.fsr_sharpness` at 0.0 and `display.hdr_peak` at 400.
 
-## Release r5 against the original program
+## Release r6 against the original 0.1.23
+
+2 January 2027, the program of r6, the original 0.1.23 program and that of r5, all with the same settings and HDR on, Quality, XeSS. Each had one run to warm up, which is not counted.
+
+**30 seconds through the city**, mods off (WingVIn switches them off for this benchmark). Order: r5, original, r6, r6, original, r5.
+
+| | Rendered FPS | Rendered, 1% low | Frames over 30 ms, of about 1,370 | Most card memory kept for ray tracing |
+|---|---|---|---|---|
+| Original 0.1.23 | 46.0, 46.2 | 35.4, 35.3 | 1, 1 | 624, 672 MB |
+| **r6** | **45.6, 45.7** | **34.7, 35.3** | **3, 0** | **464, 464 MB** |
+| r5 (0.1.22) | 45.4, 45.1 | 29.8, 30.0 | 28, 20 | 688, 720 MB |
+
+**The camera turns once at two places in the city**, at noon, without travelling: about 1,000 frames a run. Do not compare these figures with the table above.
+
+| | Rendered FPS | Rendered, 1% low | Frames over 30 ms | Most card memory kept for ray tracing | Most card memory in use, all programs |
+|---|---|---|---|---|---|
+| Original 0.1.23, mod off | 46.3, 46.4 | 36.5, 37.0 | 0, 0 | 752, 752 MB | 15,039, 15,117 MB |
+| **r6, mod off (as published)** | **46.2, 46.5** | **35.8, 36.3** | **1, 0** | **512, 512 MB** | **15,286, 15,237 MB** |
+| Original 0.1.23, mod on | 44.9, 43.5 | 35.8, 34.7 | 0, 0 | 864, 880 MB | 15,295, 15,336 MB |
+| r6, mod on | 44.5, 44.8 | 35.5, 35.2 | 0, 0 | 624, 624 MB | 15,402, 15,519 MB |
+
+- **r6 is not faster than the original 0.1.23.** It costs about 1% on the route, and nothing that shows when the camera only turns.
+- **The far fewer slow frames since r5 come from WingVIn 0.1.23 itself.** The original has them too.
+- **Ray tracing takes 25 to 32% less card memory.** That did not change the frame rate here.
+- **The card is almost full**: 15.0 to 15.5 GB of 16.3 in use at 3440x1440, with either program.
+- **The mod costs about 4%**, with its finer models at 2x and real buildings at 1.5x, which is more than its own defaults. Two equal runs differ by 0.1 to 0.7%, and once by 3.1%.
+
+**The picture**, compared on still views of a street, a beach and a road, and on two taken while the camera turned:
+
+- **Sharper far away.** Buildings on the horizon have clear edges instead of being blurred by the haze, distant fronts in the street show 9 to 15% more fine detail, and power lines stay whole while the camera turns, where the original breaks them into dashes.
+- **Near by there is no difference**, and over the whole picture the median gain is only 0 to 3%.
+- **Power lines are a little paler** than in the original.
+- **The mod hardly shows** on these views: one thing, a metal hut, was clearly more detailed. What it does for aiming, moving shadows and tree transitions was not tested here.
+- No halo and no missing texture was seen. Flicker cannot be judged on still pictures.
+
 
 2 January 2027, the program of r5 and the original 0.1.22 program, both with the settings of r5 and HDR on, Quality, XeSS. Each program had one run to warm up, which is not counted, then the order was original, r5, r5, original. WingVIn switches mods off for both benchmarks.
 
@@ -64,6 +98,8 @@ Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 ups
 
 ## The launcher's snow
 
+This is about 0.1.22. WingVIn 0.1.23 stops the snow by itself while the title runs.
+
 The launcher of WingVIn 0.1.22 has a Christmas theme with falling snow, on by default. The original keeps drawing it behind the running title. Measured on 1 January 2027 on the camera route the launcher tunes with (30 seconds through the city by day), Quality, XeSS:
 
 | | Snow behind the title (1 run) | Without it (3 runs) |
@@ -89,7 +125,7 @@ From the same runs. The waits are measured at the screen, generated frames inclu
 
 ## How the program is built
 
-The first 0.1.22 release of this fork had the original program, without the fixes: every program built here had lower 1% lows than the original, even from the unchanged source. The way it was built was the cause. The original seems to be built with a profile recorded in the title (PGO), which the project's own `build-windows.ps1` does not do. Since `v0.1.22-r2` the program is built with such a profile, and the difference is gone. r5 still uses the profile of `v0.1.22-r2`. The compiler dropped it for 834 functions that changed since, but with the settings of r4 its 1% low is level with r4 (29.7 and 29.9 against 30.5 and 29.5), so it was not recorded again.
+The first 0.1.22 release of this fork had the original program, without the fixes: every program built here had lower 1% lows than the original, even from the unchanged source. The way it was built was the cause. The original seems to be built with a profile recorded in the title (PGO), which the project's own `build-windows.ps1` does not do. Since `v0.1.22-r2` the program is built with such a profile, and the difference is gone. r5 still uses the profile of `v0.1.22-r2`. The compiler dropped it for 834 functions that changed since, but with the settings of r4 its 1% low is level with r4 (29.7 and 29.9 against 30.5 and 29.5), so it was not recorded again. For r6 the profile was recorded again, on 0.1.23.
 
 Same PC, settings and benchmark, all on 1 January 2027:
 
@@ -130,8 +166,14 @@ The gain is in stutter when taking aim, not in average speed. Slow frames were c
 
 ## Stability
 
+**r6 has not been played by hand yet.** On 2 January 2027 its program had only automatic runs of a minute or two: the two tests of [r6 against the original](#release-r6-against-the-original-0123), their warm-ups and a few still views. No crash and no freeze, and Windows noted nothing about the card. Long sessions, the night and other cards have not been tried.
+
+**Open question: a hang of the card during development.** A test that ran without the title compacted very large ray tracing structures on a separate compute queue, and hung the RX 6900 XT. The cause is not known. The released program compacts them only on the queue that also draws the pictures, where the same test passes, and not at all while separate compute queues are in use, as with FSR frame generation. To switch it off altogether, set `gpu.rt_compact_loaded = false` under `[dev]` in `config.toml`.
+
+Earlier releases:
+
 Four automatic runs of `v0.1.22-r2`, without a crash: three of Rush hour, one of them cut short by the freeze below, and one of 52 aims with the mod, whose four fixes were all in place. The program of r3 and r4 had two runs of the short route and two starts into the title, without a crash or a freeze.
 
 The program of r5 had eleven runs of the short route and two of Rush hour on 2 January 2027, and a session of 10 minutes played by hand, on foot and by car through the city, with the trees at 2. No crash and no freeze; after loading, the longest frame of that session took 42 ms. Longer sessions, the night and other cards have not been tried.
 
-**Known: freezes of about 5 seconds.** WingVIn 0.1.22 can stand still for about 5 seconds and then go on, with the original program as well. It happened in 2 of 19 automatic runs here, once with each program, 40 seconds after the start. The driver turns down a block of 16 MB although 2 GB of card memory is free, and the program waits before it takes another place. Players with RX 9000 and RX 7000 cards have reported such freezes to WingVIn (issue 15), some of them longer. They are not fixed yet.
+**Known: freezes of about 5 seconds.** WingVIn 0.1.22 can stand still for about 5 seconds and then go on, with the original program as well. It happened in 2 of 19 automatic runs here, once with each program, 40 seconds after the start. The driver turns down a block of 16 MB although 2 GB of card memory is free, and the program waits before it takes another place. Players with RX 9000 and RX 7000 cards have reported such freezes to WingVIn (issue 15), some of them longer. WingVIn 0.1.23 lists several fixed freezes, and none happened in the runs of r6, which are too few to say that this one is gone.

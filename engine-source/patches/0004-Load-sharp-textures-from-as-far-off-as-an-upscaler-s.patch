@@ -1,0 +1,198 @@
+From 51f122656973ed4118b854b2e8619e061575c668 Mon Sep 17 00:00:00 2001
+From: wingvin-rdna2 <local@localhost>
+Date: Fri, 1 Jan 2027 23:57:14 +0100
+Subject: [PATCH 04/11] Load sharp textures from as far off as an upscaler
+ shows them
+
+While reads and memory keep up. After LarpSandwich Native and Vodka.
+---
+ crates/pengvin-game/src/mips/ahead.rs | 104 ++++++++++++++++++++++++--
+ crates/pengvin-game/src/mips/hold.rs  |   2 +-
+ 2 files changed, 98 insertions(+), 8 deletions(-)
+
+diff --git a/crates/pengvin-game/src/mips/ahead.rs b/crates/pengvin-game/src/mips/ahead.rs
+index 59fa5b9e..f8cd7c8a 100644
+--- a/crates/pengvin-game/src/mips/ahead.rs
++++ b/crates/pengvin-game/src/mips/ahead.rs
+@@ -24,6 +24,21 @@ const LEVEL_DOUBLES: f32 = 2.0;
+ const LONGEST_STEP: f32 = 0.25;
+ const CALM_READS: u64 = 16 << 20;
+ 
++/// So many reads under way, and none more is asked for.
++const BUSY_READS: u64 = 64 << 20;
++/// Levels of a texture a second that the reach of an upscaler grows by, and shrinks by.
++const GROWS: f32 = 0.25;
++const SHRINKS: f32 = 0.5;
++/// The pressure up to which it grows, and from which it shrinks.
++const ROOMY: f32 = 0.5;
++const FULL: f32 = 0.9;
++const TELL_EVERY: Duration = Duration::from_secs(10);
++
++pengvin_core::switch!(
++    FAR_TEXTURES = "dev.gpu.far_textures", Always, Live,
++    "Loads sharp textures from as far off as an upscaler shows them, while there is memory for them."
++);
++
+ static MOVING: AtomicU32 = AtomicU32::new(1.0f32.to_bits());
+ 
+ pub(super) fn moving() -> f32 {
+@@ -38,12 +53,15 @@ pub(super) struct Ahead {
+     peak: f32,
+     aim: f32,
+     level: f32,
++    /// How many levels finer textures are asked for than the title has them, for an upscaler.
++    finer: f32,
+     travelled: Option<Instant>,
++    told: Option<Instant>,
+ }
+ 
+ impl Default for Ahead {
+     fn default() -> Self {
+-        Self { last: None, speed: FASTEST, rest: 0.0, base: 0.0, peak: 0.0, aim: FIRST_AIM, level: 0.0, travelled: None }
++        Self { last: None, speed: FASTEST, rest: 0.0, base: 0.0, peak: 0.0, aim: FIRST_AIM, level: 0.0, finer: 0.0, travelled: None, told: None }
+     }
+ }
+ 
+@@ -52,6 +70,8 @@ struct Seen {
+     at: [f32; 3],
+     pressure: f32,
+     reads: u64,
++    /// So many levels finer than the picture is drawn its textures are read, for the upscaler.
++    finer: f32,
+ }
+ 
+ impl Ahead {
+@@ -62,10 +82,11 @@ impl Ahead {
+             (now.duration_since(then).as_secs_f32().min(LONGEST_STEP), moved)
+         });
+         if !(moved <= CUT) {
+-            let travelled = if moved <= TRAVEL { self.travelled } else { Some(now) };
+-            *self = Self { last: self.last, rest: zoom, base: zoom, aim: self.aim, level: zoom, travelled, ..Self::default() };
++            let (travelled, finer) = if moved <= TRAVEL { (self.travelled, self.finer) } else { (Some(now), 0.0) };
++            *self = Self { last: self.last, rest: zoom, base: zoom, aim: self.aim, level: zoom, finer, travelled, told: self.told, ..Self::default() };
+             return zoom;
+         }
++        self.reach_out(since, seen);
+         if since > 0.0 {
+             let speed = (moved / since).min(FASTEST);
+             self.speed += (speed - self.speed) * (1.0 - (-since / SPEED_SETTLES).exp());
+@@ -79,6 +100,20 @@ impl Ahead {
+         self.level
+     }
+ 
++    /// The title can ask for its textures from as far off as its samplers read them finer for an upscaler, and every
++    /// choice of its texture streaming has that turned off. So from some way off a surface is coarser than the picture
++    /// has room for, until it is up to three times nearer. Found by LarpSandwich Native (`engine/texture_distance.rs`).
++    fn reach_out(&mut self, since: f32, seen: &Seen) {
++        let to = if seen.pressure >= FULL {
++            0.0
++        } else if seen.pressure <= ROOMY && seen.reads < BUSY_READS {
++            seen.finer
++        } else {
++            self.finer
++        };
++        self.finer = (self.finer + (to - self.finer).clamp(-SHRINKS * since, GROWS * since)).min(seen.finer);
++    }
++
+     fn moving(&self) -> f32 {
+         ((self.speed - ON_FOOT) / (DRIVING - ON_FOOT)).clamp(0.0, 1.0)
+     }
+@@ -115,10 +150,21 @@ fn look_with(t: &At) {
+             return;
+         }
+         let pressure = hold::pressure(t);
+-        let seen = Seen { zoom, at: get(viewer + POSITION), pressure, reads: t.layer.reads_in_flight() };
+-        let (level, moving) = {
++        let finer = if FAR_TEXTURES.on() { (-(t.world_mip_bias)()).clamp(0.0, 2.0) } else { 0.0 };
++        let seen = Seen { zoom, at: get(viewer + POSITION), pressure, reads: t.layer.reads_in_flight(), finer };
++        let now = Instant::now();
++        let (level, moving, farther) = {
+             let mut ahead = locked(&t.state.ahead);
+-            (ahead.step(Instant::now(), &seen), ahead.moving())
++            let level = ahead.step(now, &seen);
++            if finer > 0.0 && ahead.told.is_none_or(|told| now.duration_since(told) >= TELL_EVERY) {
++                ahead.told = Some(now);
++                let (used, budget) = hold::pool(t);
++                tracing::info!(
++                    times = ahead.finer.exp2(), wanted = finer.exp2(), pressure, reads_mib = seen.reads >> 20,
++                    used_mib = used >> 20, budget_mib = budget >> 20, "streaming: how much farther off textures are sharp"
++                );
++            }
++            (level, ahead.moving(), ahead.finer.exp2())
+         };
+         MOVING.store(moving.to_bits(), Ordering::Relaxed);
+         pengvin_probe::tally!(
+@@ -127,7 +173,10 @@ fn look_with(t: &At) {
+         );
+         if level > zoom {
+             put(viewer + REACH, level / get::<f32>(t.addr(g.zoom_per_reach)));
+-            put(viewer + DETAIL, level * get::<f32>(t.addr(g.detail_per_zoom)));
++        }
++        if level > zoom || farther > 1.0 {
++            // By the square of the distance.
++            put(viewer + DETAIL, level * get::<f32>(t.addr(g.detail_per_zoom)) * farther * farther);
+         }
+     }
+ }
+@@ -142,3 +191,44 @@ extern "win64" fn look() {
+ pub(super) fn calls(m: &Mips) -> [(&'static str, &CallSite, usize); 1] {
+     [("mips.look", &m.look, look as *const () as usize)]
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn seen(pressure: f32, reads: u64) -> Seen {
++        Seen { zoom: 1.0, at: [0.0; 3], pressure, reads, finer: 1.5 }
++    }
++
++    /// After so many seconds of it, at 50 frames a second.
++    fn after(ahead: &mut Ahead, seconds: f32, seen: &Seen) -> f32 {
++        for _ in 0..(seconds * 50.0) as u32 {
++            ahead.reach_out(0.02, seen);
++        }
++        ahead.finer
++    }
++
++    #[test]
++    fn textures_reach_as_far_as_the_upscaler_shows_them_while_there_is_room() {
++        let mut ahead = Ahead::default();
++        assert!((after(&mut ahead, 2.0, &seen(0.2, 0)) - 0.5).abs() < 1e-3);
++        assert_eq!(after(&mut ahead, 1.0, &seen(0.2, BUSY_READS)), ahead.finer, "it waits for the reads");
++        assert!((after(&mut ahead, 1.0, &seen(0.7, 0)) - 0.5).abs() < 1e-3, "and where it is when memory is half full");
++        assert_eq!(after(&mut ahead, 10.0, &seen(0.2, 0)), 1.5);
++        assert!((after(&mut ahead, 1.0, &seen(1.0, 0)) - 1.0).abs() < 1e-3, "back faster than it came");
++        assert_eq!(after(&mut ahead, 10.0, &seen(1.0, 0)), 0.0, "never below the title's");
++        ahead.finer = 1.5;
++        ahead.reach_out(0.02, &Seen { finer: 0.0, ..seen(0.2, 0) });
++        assert_eq!(ahead.finer, 0.0, "nothing without an upscaler");
++    }
++
++    #[test]
++    fn a_far_jump_begins_anew_and_a_cut_does_not() {
++        let now = Instant::now();
++        let mut ahead = Ahead { finer: 1.5, last: Some((now, [0.0; 3])), ..Ahead::default() };
++        ahead.step(now, &Seen { at: [100.0, 0.0, 0.0], ..seen(0.2, 0) });
++        assert_eq!(ahead.finer, 1.5);
++        ahead.step(now, &Seen { at: [900.0, 0.0, 0.0], ..seen(0.2, 0) });
++        assert_eq!(ahead.finer, 0.0);
++    }
++}
+\ No newline at end of file
+diff --git a/crates/pengvin-game/src/mips/hold.rs b/crates/pengvin-game/src/mips/hold.rs
+index b74be872..820319ca 100644
+--- a/crates/pengvin-game/src/mips/hold.rs
++++ b/crates/pengvin-game/src/mips/hold.rs
+@@ -147,7 +147,7 @@ impl Hold {
+     }
+ }
+ 
+-fn pool(t: &At) -> (u64, u64) {
++pub(super) fn pool(t: &At) -> (u64, u64) {
+     unsafe { (get(t.addr(t.m.globals.pool_used)), get(t.addr(t.m.globals.pool_budget))) }
+ }
+ 
+-- 
+2.56.1.windows.1
+

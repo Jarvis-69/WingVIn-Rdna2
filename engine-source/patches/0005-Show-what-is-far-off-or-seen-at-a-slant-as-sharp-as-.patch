@@ -1,28 +1,28 @@
-From 6e7c568cc38b3be8d59aa4b297abb85d17d9bf6a Mon Sep 17 00:00:00 2001
+From 9268f0a65299005dc6bf4d3e5e6be09c2f513c12 Mon Sep 17 00:00:00 2001
 From: wingvin-rdna2 <local@localhost>
 Date: Sat, 2 Jan 2027 00:24:51 +0100
-Subject: [PATCH 3/5] Show what is far off, or seen at a slant, as sharp as the
- picture is drawn
+Subject: [PATCH 05/11] Show what is far off, or seen at a slant, as sharp as
+ the picture is drawn
 
 Haze replaced the drawn pixel by a smoothed picture of half its width, distant ground was read without the upscaler's bias, and surfaces were read with one sample where the title has an anisotropic filter.
 ---
  crates/pengvin-gpu/src/d3d12x/backend.rs      |  2 +
  .../src/d3d12x/descriptors/indexed.rs         |  2 +-
- .../pengvin-gpu/src/d3d12x/descriptors/mod.rs | 53 ++++++++++--
- crates/pengvin-gpu/src/d3d12x/far_ground.rs   | 85 +++++++++++++++++++
- crates/pengvin-gpu/src/d3d12x/haze.rs         | 68 +++++++++++++++
- crates/pengvin-gpu/src/d3d12x/imposters.rs    |  7 +-
+ .../pengvin-gpu/src/d3d12x/descriptors/mod.rs | 53 +++++++++--
+ crates/pengvin-gpu/src/d3d12x/far_ground.rs   | 90 +++++++++++++++++++
+ crates/pengvin-gpu/src/d3d12x/haze.rs         | 68 ++++++++++++++
+ crates/pengvin-gpu/src/d3d12x/imposters.rs    | 15 ++--
  crates/pengvin-gpu/src/d3d12x/mod.rs          |  2 +
- crates/pengvin-gpu/src/d3d12x/pipeline.rs     |  5 ++
- 8 files changed, 217 insertions(+), 7 deletions(-)
+ crates/pengvin-gpu/src/d3d12x/pipeline.rs     |  9 +-
+ 8 files changed, 229 insertions(+), 12 deletions(-)
  create mode 100644 crates/pengvin-gpu/src/d3d12x/far_ground.rs
  create mode 100644 crates/pengvin-gpu/src/d3d12x/haze.rs
 
 diff --git a/crates/pengvin-gpu/src/d3d12x/backend.rs b/crates/pengvin-gpu/src/d3d12x/backend.rs
-index 2cbe055e..4cc01115 100644
+index f969f09a..e5e0ae52 100644
 --- a/crates/pengvin-gpu/src/d3d12x/backend.rs
 +++ b/crates/pengvin-gpu/src/d3d12x/backend.rs
-@@ -2421,6 +2421,8 @@ impl<'a> Recipe<'a> {
+@@ -2427,6 +2427,8 @@ impl<'a> Recipe<'a> {
              .or_else(|| super::raindrops::enlarge(&self.code))
              .or_else(|| super::highlights::soften(&self.code, &self.options))
              .or_else(|| super::imposters::sharpen(self.id, &self.code, self.mip_bias))
@@ -32,10 +32,10 @@ index 2cbe055e..4cc01115 100644
              .or_else(|| super::hit_cutouts::take_turns(self.id, &self.code))
              .or_else(|| super::fog_tiles::keep_on_screen(self.id, &self.code))
 diff --git a/crates/pengvin-gpu/src/d3d12x/descriptors/indexed.rs b/crates/pengvin-gpu/src/d3d12x/descriptors/indexed.rs
-index 769e1b0e..cb4a03ea 100644
+index c4fc6c35..89ea8249 100644
 --- a/crates/pengvin-gpu/src/d3d12x/descriptors/indexed.rs
 +++ b/crates/pengvin-gpu/src/d3d12x/descriptors/indexed.rs
-@@ -2445,7 +2445,7 @@ mod tests {
+@@ -2457,7 +2457,7 @@ mod tests {
              (repeat, repeat, repeat)
          );
          assert!(aniso.anisotropy_enable);
@@ -129,10 +129,10 @@ index 50e43f70..a36f0e4a 100644
 \ No newline at end of file
 diff --git a/crates/pengvin-gpu/src/d3d12x/far_ground.rs b/crates/pengvin-gpu/src/d3d12x/far_ground.rs
 new file mode 100644
-index 00000000..d0480f01
+index 00000000..224a3832
 --- /dev/null
 +++ b/crates/pengvin-gpu/src/d3d12x/far_ground.rs
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,90 @@
 +//! Distant ground, as sharp as what stands on it.
 +//!
 +//! The title reads surfaces finer for an upscaler through the samplers it describes itself, and only through those.
@@ -165,6 +165,11 @@ index 00000000..d0480f01
 +
 +pub(super) fn mip_bias() -> i16 {
 +    if SHARP_GROUND.on() { super::imposters::in_steps(crate::frame::world_mip_bias()) } else { 0 }
++}
++
++/// What the upscalers' quality steps ask for, so that a change between them finds its shaders made.
++pub(super) fn mip_biases() -> impl Iterator<Item = i16> {
++    super::imposters::step_biases().filter(|_| SHARP_GROUND.on())
 +}
 +
 +/// The samplers of the land's pictures are the anisotropic ones, and those bilinear ones that repeat. What does not
@@ -293,25 +298,36 @@ index 00000000..2fc00301
 +    }
 +}
 diff --git a/crates/pengvin-gpu/src/d3d12x/imposters.rs b/crates/pengvin-gpu/src/d3d12x/imposters.rs
-index 0f03283a..650e4c1c 100644
+index 4879700e..ee73d250 100644
 --- a/crates/pengvin-gpu/src/d3d12x/imposters.rs
 +++ b/crates/pengvin-gpu/src/d3d12x/imposters.rs
-@@ -22,7 +22,12 @@ pub fn world_mip_bias() -> f32 {
- }
+@@ -28,14 +28,19 @@ pub(super) fn mip_bias() -> i16 {
+ /// The upscalers' quality steps, native first.
+ pub(super) const SCALES: [f32; 6] = [1.0, 1.0 / 1.3, 2.0 / 3.0, 1.0 / 1.7, 0.5, 1.0 / 3.0];
  
- pub(super) fn mip_bias() -> i16 {
--    (world_mip_bias().clamp(-8.0, 0.0) * STEPS).round() as i16 * (256 / STEPS as i16)
-+    in_steps(world_mip_bias())
+-/// What those steps ask for, so that a change between them finds its shaders made.
+-pub(super) fn mip_biases() -> impl Iterator<Item = i16> {
++/// What those steps ask for.
++pub(super) fn step_biases() -> impl Iterator<Item = i16> {
+     // DLSS and FSR ask for one level more than XeSS.
+-    let steps = SCALES.into_iter().flat_map(|scale| [0.0, 1.0].map(|more| if scale < 1.0 { scale.log2() - more } else { 0.0 }));
+-    steps.filter(|_| SHARP_TREES.on()).map(in_steps)
++    SCALES.into_iter().flat_map(|scale| [0.0, 1.0].map(|more| if scale < 1.0 { scale.log2() - more } else { 0.0 })).map(in_steps)
 +}
 +
-+/// In 256ths of a level, as a sampler has it.
-+pub(super) fn in_steps(bias: f32) -> i16 {
-+    (bias.clamp(-8.0, 0.0) * STEPS).round() as i16 * (256 / STEPS as i16)
++/// The same for trees, so that a change between them finds its shaders made.
++pub(super) fn mip_biases() -> impl Iterator<Item = i16> {
++    step_biases().filter(|_| SHARP_TREES.on())
  }
  
- pub(super) fn sharpen(program: u32, code: &[u8], mip_bias: i16) -> Option<Vec<u8>> {
+-fn in_steps(bias: f32) -> i16 {
++/// In 256ths of a level, as a sampler has it.
++pub(super) fn in_steps(bias: f32) -> i16 {
+     (bias.clamp(-8.0, 0.0) * STEPS).round() as i16 * (256 / STEPS as i16)
+ }
+ 
 diff --git a/crates/pengvin-gpu/src/d3d12x/mod.rs b/crates/pengvin-gpu/src/d3d12x/mod.rs
-index 6934c26c..efc31d59 100644
+index f6530638..943bb2e1 100644
 --- a/crates/pengvin-gpu/src/d3d12x/mod.rs
 +++ b/crates/pengvin-gpu/src/d3d12x/mod.rs
 @@ -47,6 +47,8 @@ pub use floating_ui::{WorldWidget, begin_world_widget, end_world_widget};
@@ -324,7 +340,7 @@ index 6934c26c..efc31d59 100644
  pub use imposters::world_mip_bias as tree_mip_bias;
  pub(crate) mod indirect;
 diff --git a/crates/pengvin-gpu/src/d3d12x/pipeline.rs b/crates/pengvin-gpu/src/d3d12x/pipeline.rs
-index f6c64877..43227d27 100644
+index 0888761b..d4246a16 100644
 --- a/crates/pengvin-gpu/src/d3d12x/pipeline.rs
 +++ b/crates/pengvin-gpu/src/d3d12x/pipeline.rs
 @@ -627,6 +627,7 @@ struct GraphicsTemplate {
@@ -335,7 +351,7 @@ index f6c64877..43227d27 100644
      roads: bool,
      first: OnceLock<Box<Variant>>,
  }
-@@ -1238,6 +1239,7 @@ impl GraphicsTemplate {
+@@ -1257,6 +1258,7 @@ impl GraphicsTemplate {
      fn new(draw_offsets: [u32; 2], tables: Arc<super::crumbs::Tables>, programs: GraphicsPrograms, state: FixedStateRef) -> Self {
          let pixels = |drawn_by: fn(u32) -> bool| programs.iter().any(|(stage, code, _)| *stage == HwStage::Ps && drawn_by(code.program_id()));
          let (imposters, roads) = (pixels(super::imposters::drawn_by), pixels(super::road_detail::drawn_by));
@@ -343,7 +359,7 @@ index f6c64877..43227d27 100644
          Self {
              draw_offsets,
              tables,
-@@ -1245,6 +1247,7 @@ impl GraphicsTemplate {
+@@ -1264,6 +1266,7 @@ impl GraphicsTemplate {
              programs,
              state,
              imposters,
@@ -351,7 +367,7 @@ index f6c64877..43227d27 100644
              roads,
              first: OnceLock::new(),
          }
-@@ -1253,6 +1256,8 @@ impl GraphicsTemplate {
+@@ -1272,6 +1275,8 @@ impl GraphicsTemplate {
      fn mip_bias(&self) -> i16 {
          if self.imposters {
              super::imposters::mip_bias()
@@ -360,3 +376,24 @@ index f6c64877..43227d27 100644
          } else if self.roads {
              super::road_detail::mip_bias()
          } else {
+@@ -1288,6 +1293,8 @@ impl GraphicsTemplate {
+         let mut biases = vec![self.mip_bias()];
+         if self.imposters {
+             biases.extend(super::imposters::mip_biases());
++        } else if self.ground {
++            biases.extend(super::far_ground::mip_biases());
+         } else if self.roads {
+             biases.extend(super::road_detail::mip_biases());
+         }
+@@ -2951,7 +2958,7 @@ impl PipelineState {
+     }
+ 
+     pub(crate) fn has_mip_biases(&self) -> bool {
+-        self.graphics_template().is_some_and(|t| t.imposters || t.roads)
++        self.graphics_template().is_some_and(|t| t.imposters || t.ground || t.roads)
+     }
+ 
+     pub(crate) fn build_variant(&self, targets: &Targets) -> (Built, Option<Refusal>) {
+-- 
+2.56.1.windows.1
+
