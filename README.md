@@ -8,13 +8,13 @@
 - **Forked from:** WingVIn 0.1.22, commit `fbc70cfd`
 - **WingVIn is itself a fork of** [PengVIn](https://radicle.network/nodes/seed.radicle.garden/rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b)
 
-This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards. The picture follows your screen, 16:9 or 21:9. It was tested at 3440x1440. It adds five fixes from PengVIn to the program, and one mod with four more fixes.
+This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards. The picture follows your screen, 16:9 or 21:9. It was tested at 3440x1440. It adds five fixes from PengVIn and six changes for a sharper picture far away to the program, and one mod with six more fixes.
 
 ## What differs from the original
 
 ### The program: five fixes from PengVIn
 
-`WingVIn.exe` is **not the original program**. It is built from WingVIn 0.1.22 with five changes that PengVIn has and WingVIn 0.1.22 does not. If something goes wrong, try the original program before you report it to WingVIn: it is in the [release `v0.1.22`](../../releases/tag/v0.1.22) of this fork.
+`WingVIn.exe` is **not the original program**. It is built from WingVIn 0.1.22 with five changes that PengVIn has and WingVIn 0.1.22 does not, and the six changes of the [next section](#the-program-sharper-far-away-new-in-r5). If something goes wrong, try the original program before you report it to WingVIn: it is in the [release `v0.1.22`](../../releases/tag/v0.1.22) of this fork.
 
 | Fix | What it does | Ported from |
 |---|---|---|
@@ -22,22 +22,44 @@ This fork is WingVIn 0.1.22 set up for Radeon RX 6000 (RDNA 2) cards. The pictur
 | Steady descriptor sampling | A slow frame no longer makes the next one do more of this work. Acts only below 32 rendered FPS | PengVIn `0dde7f2f933a` |
 | Real frames reach the screen sooner | With 2x frame generation, the work a real frame waits behind is cut into three pieces instead of two | PengVIn `8c9e9535fa63` |
 | Frame generation comes back | When the card is full for a moment, frame generation pauses for 30 frames instead of stopping until the next start | PengVIn `6ec068915a6e` |
-| The launcher's snow stops (new in r3) | The snow of the launcher's Christmas theme is no longer drawn behind the running title, see [The launcher's snow](#the-launchers-snow) | PengVIn `9f5ee179f` |
+| The launcher's snow stops | The snow of the launcher's Christmas theme is no longer drawn behind the running title, see [The launcher's snow](#the-launchers-snow) | PengVIn `9f5ee179f` |
 
 [engine-source](engine-source) has the changes and how to build the program again.
 
 **Do not update from the launcher.** It would most likely put the original program back, without these fixes.
 
+### The program: sharper far away (new in r5)
+
+| What you saw | Why | Now | Switch |
+|---|---|---|---|
+| Blur far away | Where haze makes up half of a pixel, the pixel was replaced by a smoothed picture of half the width | The drawn pixel is kept, and the haze stays | `gpu.clear_haze` |
+| Blurred distant ground | It was read about one and a half levels too coarse for the upscaler | Read as sharply as the rest | `gpu.sharp_ground` |
+| Roads, walls and fronts blurred at a slant | The title's 16x anisotropic filter was not applied | Applied | `gpu.sharp_slants` |
+| Blurred sand, earth and lawns | The title paints them more coarsely as soon as half of their memory is in use | Painted as finely as they are shown, while there is room | `gpu.fine_ground` |
+| Sharp textures arrive late | They were loaded for the smaller picture the upscaler starts from | Asked for up to 3 times farther off, while the card has room | `gpu.far_textures` |
+| Coarse textures at speed | The title lightens them above 100 km/h | Kept, while reading and memory keep up | `gpu.textures_at_speed` |
+| Power lines smear | A cable thinner than a pixel was drawn with whole pixels | Drawn as thin as it is, and mixed with what is behind it | `gpu.thin_cables` |
+
+The haze, the wind in the cables and part of the textures come from LarpSandwich Native, the textures at speed also from Vodka. To switch one off, add `[dev]` at the end of `config.toml`, then for example `gpu.clear_haze = false`, and start the title again.
+
+Compared on still pictures of the same places, the fine detail far away has 21 to 176% more contrast. Part of that comes from the higher `fsr_sharpness`. Cables are thin and leave no trail while the camera turns.
+
+**Textures in the city are not settled.** In a session played by hand, they were asked for 3 times farther off during 64% of the driving. After that the card was full, and it fell back to 1.5 times, as with the mod alone. Whether they arrive earlier to the eye has not been confirmed.
+
 ### Code added: the "Aim, shadows and trees" mod
 
-A separate library in `mods/aim-shadows-trees`, with its source code in [mod-source/aim-shadows-trees](mod-source/aim-shadows-trees). It changes a few instructions of the title in memory at start-up. Each fix has its own switch.
+A separate library in `mods/aim-shadows-trees`, with its source code in [mod-source/aim-shadows-trees](mod-source/aim-shadows-trees). It changes a few instructions of the title in memory at start-up. Each fix has its own switch or setting.
 
 | Fix | Original behaviour | With the mod | Ported from |
 |---|---|---|---|
 | Smooth aiming | Taking aim asks for the whole scene in finer detail at once | Keeps the level of detail from before aiming; far objects seen through a scope may be simpler | PengVIn `d6752affc` |
 | Fence and palm shadows | Shadows break up into dots while the camera moves | Shadows stay smooth | mandy `8f69786b`, `4f7986dd` |
 | Smoother tree transitions | A far tree turns into its detailed model over 5 m | Over 10 m | tequila `ab869c2b5` |
-| Textures for the size shown (new in 1.1.0) | With an upscaler, textures are chosen for the smaller picture it starts from | Chosen for the size of the screen: 1.5 times as fine in Quality, 2 in Performance, and less again as the card fills up | tequila `6c821b9a6`, after LarpSandwich Native by MochaMishu |
+| Textures for the size shown | With an upscaler, textures are chosen for the smaller picture it starts from | Chosen for the size of the screen: 1.5 times as fine in Quality, 2 in Performance, and less again as the card fills up | tequila `6c821b9a6`, after LarpSandwich Native by MochaMishu |
+| Finer models farther out (new in 1.2.0) | The model of a thing is picked by its distance alone, whatever the height of the picture | Kept 1.33 times as far out on 1440 lines. 1.5x and 2x can be chosen, and up to 3x for buildings | tequila `de20e6829`, after LarpSandwich Native |
+| Finer textures at speed (new in 1.2.0) | Above 100 km/h, small things get their coarsest textures only | They keep finer ones. The program of r5 does this by itself, so this one only matters with another program | LarpSandwich Native, after Vodka |
+
+The mod's settings are in the pause menu, under WingVIn, Mods. [Its own README](mods/aim-shadows-trees/README.md) has what they cost.
 
 ### Settings changed in `config.toml`
 
@@ -48,7 +70,13 @@ A separate library in `mods/aim-shadows-trees`, with its source code in [mod-sou
 | `display.frame_generation` | `off` | `xefg` (XeSS, 2x) |
 | `display.frame_interval` | 10.0 ms (100 FPS) | 8.333 ms (120 FPS) |
 | `display.fast_shaders` | `auto` | `true` (all the lighter RDNA 2 shaders) |
-| `graphics.motion_blur` | unset | `false` (new in r4) |
+| `graphics.motion_blur` | unset | `false` |
+| `display.fsr_sharpness` | 0.2 | 0.7 (new in r5). Above that, thin things get halos |
+| `display.heat_haze` | `true` | `false` (new in r5): hot air no longer makes what is far away ripple |
+| `display.tree_lod_distance` | 1 | 2 (new in r5): trees stay real ones twice as far out |
+| `graphics.imposter_quality` | unset (`medium`) | `ultra` (new in r5): sharper flat pictures for what is farther still |
+
+**If r5 feels less steady than r4, set `tree_lod_distance` back to 1.** It is the one setting that adds slow frames, see [Release r5 against r4](#release-r5-against-r4).
 
 Everything else keeps the original defaults. HDR is off again since r4, as in the original.
 
@@ -65,15 +93,31 @@ Two mods bundled with WingVIn, Villain Wear and Spotify Radio, are not in this r
 
 ## Benchmarks
 
-Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The tests below use different routes and settings, so compare figures only within one table. The runs of 1 January 2027 (all of 0.1.22, and the second one of 0.1.21) use the settings this fork had up to `v0.1.22-r3`: 3440x1440, HDR and motion blur at 0.5. The settings of r4 (no HDR, no motion blur) have not been benchmarked, nor has any 16:9 screen. The earlier runs had `display.fsr_sharpness` at 0.0 and `display.hdr_peak` at 400.
+Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 upscaling, 2x frame generation. "Rendered" leaves out generated frames. The tests below use different routes and settings, so compare figures only within one table. The runs of 1 January 2027 (all of 0.1.22, and the second one of 0.1.21) use the settings this fork had up to `v0.1.22-r3`: 3440x1440, HDR and motion blur at 0.5. The runs of 2 January 2027 (r5 against r4) had HDR on and no motion blur. HDR off, as published since r4, has not been benchmarked, nor has any 16:9 screen. The earlier runs had `display.fsr_sharpness` at 0.0 and `display.hdr_peak` at 400.
+
+### Release r5 against r4
+
+2 January 2027, the camera route the launcher tunes with (30 seconds through the city by day), Quality, XeSS. Two runs of each, in the order r4, r5, program only, program only, r5, r4, then the last two rows. WingVIn switches mods off for this benchmark.
+
+| | Rendered FPS | Rendered, 1% low | Frames over 30 ms, of about 1,300 | Most card memory used |
+|---|---|---|---|---|
+| r4 | 45.3, 45.1 | 30.5, 29.5 | 29, 26 | 12,101, 12,156 MB |
+| **r5** | **43.2, 43.6** | **26.5, 24.3** | **101, 88** | **12,222, 12,290 MB** |
+| The program of r5 with the settings of r4 | 44.6, 44.4 | 29.7, 29.9 | 33, 35 | 12,547, 12,548 MB |
+| r5 with `tree_lod_distance = 1` | 44.7, 44.0 | 29.5, 28.3 | 25, 47 | 12,272, 12,315 MB |
+| r5 with `imposter_quality = "medium"` | 43.6, 43.3 | 26.4, 25.0 | 71, 111 | 12,551, 12,553 MB |
+
+- **r5 costs about 4% of the frame rate** on this route, and has about three times as many slow frames.
+- The program itself costs about 1.5%, with slow frames about as rare as in r4.
+- The slow frames come from the trees kept twice as far out. The sharper flat pictures cost nothing that shows here.
+- The mod's finer models come on top: about 0.5% as published, 1.8% at 2x. These were measured on still views, with the mod on.
 
 ### Versions and settings
-
 `benchmark --allow-fg` (Rush hour), one run for each figure. WingVIn switches mods off for this benchmark.
 
 | WingVIn | Upscaling quality | Frame generation | Rendered FPS | Rendered, 1% low | Shown FPS |
 |---|---|---|---|---|---|
-| **0.1.22 with the four fixes (this fork)** | **Quality (2288x960)** | **XeSS** | **46.5, 45.7** | **34.3, 33.6** | **93.1, 91.4** |
+| **0.1.22 with the four fixes (this fork, r2)** | **Quality (2288x960)** | **XeSS** | **46.5, 45.7** | **34.3, 33.6** | **93.1, 91.4** |
 | 0.1.22, original program | Quality (2288x960) | XeSS | 46.5, 46.5, 46.2, 45.6 | 33.2, 33.5, 33.8, 32.4 | 93.0, 93.0, 92.5, 91.3 |
 | 0.1.21 with the four fixes | Quality (2288x960) | XeSS | 46.1, 45.4 | 30.2, 29.7 | 92.2, 90.8 |
 | 0.1.17 | Quality (2288x960) | XeSS | 45.9 | 29.4 | 91.8 |
@@ -81,8 +125,8 @@ Radeon RX 6900 XT, Ryzen 9 5900X, 32 GB, Windows 11, 3440x1440, HDR10, FSR 4 ups
 | 0.1.16 | Ultra Quality (2640x1104) | XeSS | 41.6 | 30.1 | 83.3 |
 | 0.1.16 | Ultra Quality (2640x1104) | FSR | 42.5 | not measured | 84.9 |
 
-- The runs with the four fixes were made with the program of `v0.1.22-r2`. This release adds a change to the launcher only. Rush hour was not run again with it.
-- This version is level with the original 0.1.22: the four fixes cost nothing, and bring no gain in this benchmark. It is started without the launcher, so it does not show what the snow costs.
+- The runs with the four fixes were made with the program of `v0.1.22-r2`. Rush hour has not been run with r5: see the section above for what r5 costs.
+- r2 is level with the original 0.1.22: the four fixes cost nothing, and bring no gain in this benchmark. It is started without the launcher, so it does not show what the snow costs.
 - It renders about as many frames as 0.1.21 and 0.1.17, and is steadier: the 1% low is about 13% higher than in 0.1.21 with the four fixes.
 - The fourth run of the original program came right after a freeze of 5 seconds, see [Stability](#stability).
 - WingVIn with its original default settings has not been benchmarked.
@@ -101,7 +145,7 @@ The launcher of WingVIn 0.1.22 has a Christmas theme with falling snow, on by de
 | Frames over 30 ms | 51 | **29, 14, 20** |
 | What the launcher itself uses | 3.7% of the card, 95% of one processor core | no launcher open |
 
-With this release, a title started with Play leaves the launcher at 0% of the card and 1% of one core. The snow comes back when the title closes.
+Since `v0.1.22-r3`, a title started with Play leaves the launcher at 0% of the card and 1% of one core. The snow comes back when the title closes.
 
 With the original program, switch the snow off in Settings, Appearance, for the same effect.
 
@@ -109,7 +153,7 @@ With the original program, switch the snow off in Settings, Appearance, for the 
 
 From the same runs. The waits are measured at the screen, generated frames included.
 
-| | 0.1.22 with the four fixes (this fork) | 0.1.22, original program | 0.1.21 with the four fixes |
+| | 0.1.22 with the four fixes (this fork, r2) | 0.1.22, original program | 0.1.21 with the four fixes |
 |---|---|---|---|
 | Longest wait for a new picture in 5 seconds, median | **15.7, 16.3 ms** | 16.1, 16.5, 16.1, 16.6 ms | 23.4, 24.9 ms |
 | Longest wait of the whole run | 27, 33 ms | 40, 34, 30, 32 ms | 51, 63 ms |
@@ -117,13 +161,13 @@ From the same runs. The waits are measured at the screen, generated frames inclu
 
 ### How the program is built
 
-The first 0.1.22 release of this fork had the original program, without the fixes: every program built here had lower 1% lows than the original, even from the unchanged source. The way it was built was the cause. The original seems to be built with a profile recorded in the title (PGO), which the project's own `build-windows.ps1` does not do. Since `v0.1.22-r2` the program is built with such a profile, and the difference is gone. This release uses the profile of `v0.1.22-r2`: only functions of the launcher's window changed since.
+The first 0.1.22 release of this fork had the original program, without the fixes: every program built here had lower 1% lows than the original, even from the unchanged source. The way it was built was the cause. The original seems to be built with a profile recorded in the title (PGO), which the project's own `build-windows.ps1` does not do. Since `v0.1.22-r2` the program is built with such a profile, and the difference is gone. r5 still uses the profile of `v0.1.22-r2`. The compiler dropped it for 834 functions that changed since, but with the settings of r4 its 1% low is level with r4 (29.7 and 29.9 against 30.5 and 29.5), so it was not recorded again.
 
 Same PC, settings and benchmark, all on 1 January 2027:
 
 | Program | Runs | Rendered FPS | Rendered, 1% low | Frames over 30 ms |
 |---|---|---|---|---|
-| **Built here with a profile, the four fixes (this fork)** | 2 | 45.7 and 46.5 | **33.6 and 34.3** | **18 and 25** |
+| **Built here with a profile, the four fixes (this fork, r2)** | 2 | 45.7 and 46.5 | **33.6 and 34.3** | **18 and 25** |
 | Original 0.1.22 | 4 | 45.6 to 46.5 | 32.4 to 33.8 | 20 to 39 |
 | Built here without a profile, source unchanged | 1 | 46.3 | 31.3 | 51 |
 | Built here without a profile, all or some of the changes | 5 | 45.4 to 46.4 | 29.7 to 31.4 | 46 to 87 |
@@ -158,7 +202,9 @@ The gain is in stutter when taking aim, not in average speed. Slow frames were c
 
 ### Stability
 
-Four automatic runs of `v0.1.22-r2`, without a crash: three of Rush hour, one of them cut short by the freeze below, and one of 52 aims with the mod, whose four fixes were all in place. The program of this release had two runs of the short route and two starts into the title, without a crash or a freeze. Sessions played by hand have not been tested yet.
+Four automatic runs of `v0.1.22-r2`, without a crash: three of Rush hour, one of them cut short by the freeze below, and one of 52 aims with the mod, whose four fixes were all in place. The program of r3 and r4 had two runs of the short route and two starts into the title, without a crash or a freeze.
+
+The program of r5 had eight runs of the short route on 2 January 2027 and a session of 10 minutes played by hand, on foot and by car through the city. No crash and no freeze; after loading, the longest frame of that session took 42 ms. Longer sessions, the night and other cards have not been tried.
 
 **Known: freezes of about 5 seconds.** WingVIn 0.1.22 can stand still for about 5 seconds and then go on, with the original program as well. It happened in 2 of 19 automatic runs here, once with each program, 40 seconds after the start. The driver turns down a block of 16 MB although 2 GB of card memory is free, and the program waits before it takes another place. Players with RX 9000 and RX 7000 cards have reported such freezes to WingVIn (issue 15), some of them longer. They are not fixed yet.
 
@@ -175,10 +221,10 @@ See [README.txt](README.txt) for WingVIn's own requirements and instructions, an
 ## Contributors
 
 1. [Jarvis-69](https://github.com/Jarvis-69): owner of this fork, settings and play testing
-2. Claude (Anthropic): port of the mod and of the five fixes, benchmark runs and documentation
+2. Claude (Anthropic): port of the mod and of the five fixes, the changes for a sharper picture far away, benchmark runs and documentation
 
 ## License
 
-GPL-3.0-or-later, like WingVIn: see [LICENSE.txt](LICENSE.txt). The source code of the program in the latest release is WingVIn's commit `fbc70cfd` with the two patches in [engine-source](engine-source). [CREDITS.txt](CREDITS.txt) names the projects WingVIn is made from. The libraries in `deps` keep their own licenses.
+GPL-3.0-or-later, like WingVIn: see [LICENSE.txt](LICENSE.txt). The source code of the program in the latest release is WingVIn's commit `fbc70cfd` with the eight patches in [engine-source](engine-source). [CREDITS.txt](CREDITS.txt) names the projects WingVIn is made from. The libraries in `deps` keep their own licenses.
 
 This fork is not affiliated with the publisher of the title.

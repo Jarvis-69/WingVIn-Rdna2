@@ -5,7 +5,10 @@ game = 'C:\Games\Grand Theft Auto VI\game'
 # The picture follows the screen. For a fixed size, add a line like: output = "1920x1080"
 upscaler = "fsr4"
 upscaler_quality = "quality"
-fsr_sharpness = 0.2
+# Sharper far away (original: 0.2; above 0.7 thin things get halos).
+fsr_sharpness = 0.7
+# Hot air no longer makes what is far away ripple (original: true).
+heat_haze = false
 frame_generation = "xefg"
 frame_generation_frames = 2
 # In milliseconds: at most 120 rendered frames per second.
@@ -16,8 +19,12 @@ hdr = false
 fast_shaders = true
 perf_hud = "off"
 ray_tracing_quality = "console"
+# Trees stay real ones twice as far out (1 to 10; 1 is the original). Set it back to 1 for a steadier frame rate.
+tree_lod_distance = 2
 
 [graphics]
+# Sharper flat pictures for what is farther still (original: "medium").
+imposter_quality = "ultra"
 # No motion blur, for a sharper picture while moving.
 motion_blur = false
 
