@@ -61,6 +61,9 @@ static BOTH: AtomicU64 = AtomicU64::new(0);
 static SEEN: AtomicU32 = AtomicU32::new(0);
 static LEVELS: AtomicU32 = AtomicU32::new(0);
 
+/// Whether the card has room for all of the extra, by far: [`crate::speed`] goes by it as well.
+pub static ROOM: AtomicBool = AtomicBool::new(false);
+
 static STOP: AtomicBool = AtomicBool::new(false);
 static WATCH: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
 
@@ -123,13 +126,23 @@ pub fn place(host: &Host) -> Result<(), String> {
         return Err(format!("title+{FLAG_AT:#x} is not the jump this is for"));
     }
     BOTH.store(1, Ordering::Release);
-    let host = *host;
-    match std::thread::Builder::new().name("textures and card".into()).spawn(move || watch(host)) {
-        Ok(thread) => *WATCH.lock().unwrap_or_else(PoisonError::into_inner) = Some(thread),
-        // The levels stay at 0, the title's own scale of 1.
-        Err(why) => return Err(format!("nothing extra is asked for, as the card cannot be watched: {why}")),
+    watch_card(host)
+}
+
+/// Has the card's memory looked at from now on, by one thread for all. Without it the levels stay at 0, the title's own
+/// scale of 1, and there is no room for anything.
+pub fn watch_card(host: &Host) -> Result<(), String> {
+    let mut running = WATCH.lock().unwrap_or_else(PoisonError::into_inner);
+    if running.is_none() {
+        let host = *host;
+        let thread = std::thread::Builder::new().name("textures and card".into()).spawn(move || watch(host));
+        *running = Some(thread.map_err(|why| format!("nothing extra is asked for, as the card cannot be watched: {why}"))?);
     }
     Ok(())
+}
+
+pub fn room() -> bool {
+    ROOM.load(Ordering::Relaxed)
 }
 
 /// Ends the thread, which writes to the host's log.
@@ -157,6 +170,7 @@ fn watch(host: Host) {
         let part = card.as_ref().map_or(0.0, |card| share(left, card.near));
         levels = step(levels, want * part, left);
         LEVELS.store(levels.to_bits(), Ordering::Relaxed);
+        ROOM.store(part == 1.0, Ordering::Relaxed);
         if want != asked {
             asked = want;
             host.log(LogLevel::Info, &format!("textures: wanted {:.2} times as fine, {} MiB left", want.exp2(), left / MIB));

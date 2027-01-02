@@ -1,11 +1,15 @@
-//! Four fixes for WingVIn, taken from other ports of the title, each with a switch in the pause menu
-//! (WingVIn > Mods). They change the title's code before it runs, so a switch counts from the next start.
+//! Six fixes for WingVIn, taken from other ports of the title, each with a switch in the pause menu
+//! (WingVIn > Mods). They change the title's code before it runs, so a switch counts from the next start. The last two
+//! are always in place and can be changed while playing: how far out things keep their finer models, and the textures of
+//! what one drives past fast.
 //!
 //! Every place is compared with what the title 1.0.2.1 has before it is changed. One that differs, after an update of
 //! the title or because WingVIn has come to change it itself, leaves that fix out and says so in the mod's log.
 
 mod aim;
+mod distance;
 mod shadows;
+mod speed;
 mod textures;
 mod trees;
 
@@ -54,6 +58,13 @@ const FIXES: [Fix; 4] = [
     },
 ];
 
+/// The ones that can be changed while playing: what puts them in the menu, and what places them.
+type Live = (&'static str, fn(&Host), fn(&Host) -> Result<(), String>);
+const LIVE: [Live; 2] = [
+    ("distance", distance::settings, distance::place),
+    ("speed", speed::settings, speed::place),
+];
+
 struct Fixes;
 
 impl NativeMod for Fixes {
@@ -73,6 +84,13 @@ impl NativeMod for Fixes {
                 Some(Err(why)) => (LogLevel::Warn, format!("left as in the title: {why}")),
             };
             host.log(level, &format!("{}: {state}", fix.key));
+        }
+        for (name, settings, place) in LIVE {
+            settings(&host);
+            match place(&host) {
+                Ok(()) => host.log(LogLevel::Info, &format!("{name}: in place")),
+                Err(why) => host.log(LogLevel::Warn, &format!("{name}: left as in the title: {why}")),
+            }
         }
         Ok(Self)
     }
@@ -134,6 +152,43 @@ mod title_copy {
         at
     }
 
+    /// The title's program in memory where it can run, for a test to call single functions of it: those that need nothing
+    /// but their arguments, the program's own numbers and the few bytes of a thread's data that [`Running::run`] has.
+    pub struct Running {
+        pub base: usize,
+        /// A thread's data, all noughts but the mark that it is set up, and a list that names it at every place.
+        list: Vec<usize>,
+        _data: Vec<u8>,
+    }
+
+    impl Running {
+        /// `None` without the title.
+        pub fn new() -> Option<Self> {
+            let image = read()?;
+            let base = reserve(image.len());
+            commit(base, image);
+            let mut data = vec![0; 0x1_4000];
+            data[8] = 1;
+            Some(Self { base, list: vec![data.as_ptr() as usize; 256], _data: data })
+        }
+
+        /// Calls functions of the title's, with our data for the thread's own.
+        ///
+        /// # Safety
+        /// What is called is as the type says, and `what` does nothing else: the thread's own data is out of reach.
+        pub unsafe fn run<T>(&self, what: impl FnOnce() -> T) -> T {
+            let own: usize;
+            // SAFETY: this thread's pointer to the list of its data, which is put back.
+            unsafe {
+                std::arch::asm!("mov {}, gs:[0x58]", out(reg) own, options(nostack));
+                std::arch::asm!("mov gs:[0x58], {}", in(reg) self.list.as_ptr(), options(nostack));
+                let done = what();
+                std::arch::asm!("mov gs:[0x58], {}", in(reg) own, options(nostack));
+                done
+            }
+        }
+    }
+
     /// Puts `code` at `at`, in space from [`reserve`]; it can be written and run.
     pub fn commit(at: usize, code: &[u8]) {
         // SAFETY: pages of a reservation of ours, large enough for `code`.
@@ -151,10 +206,12 @@ mod tests {
     /// What the host takes: keys and texts within its limits, no key twice.
     #[test]
     fn the_settings_fit_the_host() {
-        for (n, fix) in FIXES.iter().enumerate() {
-            assert!((1..=128).contains(&fix.key.len()) && fix.label.len() <= 256 && fix.description.len() <= 1024);
-            assert!(FIXES[..n].iter().all(|other| other.key != fix.key));
-            assert!(!fix.description.contains("  "), "{}", fix.description);
+        let all: Vec<[&str; 3]> =
+            FIXES.iter().map(|fix| [fix.key, fix.label, fix.description]).chain(distance::TEXTS).chain([speed::TEXT]).collect();
+        for (n, [key, label, description]) in all.iter().enumerate() {
+            assert!((1..=128).contains(&key.len()) && label.len() <= 256 && description.len() <= 1024);
+            assert!(all[..n].iter().all(|other| other[0] != *key));
+            assert!(!description.contains("  "), "{description}");
         }
     }
 
@@ -168,6 +225,12 @@ mod tests {
             (trees::LOAD_AT, trees::LOAD.len()),
             (textures::FLAG_AT, textures::FLAG.len()),
             (textures::BIAS_AT, 5),
+            (distance::TABLE_AT, 5),
+            (distance::PEOPLE_AT, 5),
+            (distance::ENDS[0].0, 8),
+            (distance::ENDS[1].0, 8),
+            (distance::ENDS[2].0, 8),
+            (speed::FAST_AT, 5),
         ];
         places.sort_unstable();
         assert!(places.windows(2).all(|w| w[0].0 + w[0].1 <= w[1].0));

@@ -1,7 +1,7 @@
 name = "Aim, shadows and trees"
-version = "1.1.0"
+version = "1.2.0"
 abi = "1.2"
-author = "after PengVIn, mandy and tequila"
-description = "Taking aim no longer reloads the scene at once, fence and palm shadows stay smooth, far trees change shape more gradually, and textures are loaded for the size of the screen when an upscaler is on."
+author = "after PengVIn, mandy, tequila and LarpSandwich"
+description = "Taking aim no longer reloads the scene at once, fence and palm shadows stay smooth, far trees change shape more gradually, textures are loaded for the size of the screen when an upscaler is on and stay finer at speed, and things keep their finer models farther out."
 library = "aim_shadows_trees.dll"
 enabled = false
