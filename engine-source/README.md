@@ -31,7 +31,7 @@ Faster memory copies and fills by toussoul (PengVIn patch `5285c433b278`) were t
 
 Needs Rust 1.100.1, Visual Studio's C++ build tools with the Windows SDK, LLVM (`clang-cl`, `lld-link` and `llvm-profdata`; 23.1.7 was used) and glslang (16.7.0 was used, with `glslang.exe` copied to `glslangValidator.exe`), all in the PATH, and git.
 
-The program is built twice. The first one records which parts of it the title uses, and the second one is made with that profile. Without the profile, 1% lows are lower: see the [main README](../README.md#how-the-program-is-built). The project's own `build-windows.ps1` builds without one.
+The program is built twice. The first one records which parts of it the title uses, and the second one is made with that profile. Without the profile, 1% lows are lower: see the [benchmarks](../BENCHMARKS.md#how-the-program-is-built). The project's own `build-windows.ps1` builds without one.
 
 In PowerShell:
 
