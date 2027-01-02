@@ -40,7 +40,6 @@ Two bundled mods, Villain Wear and Spotify Radio, are left out.
 |---|---|
 | `hdr = true` | An HDR screen |
 | `output = "1920x1080"` | A fixed size instead of the screen's |
-| `tree_lod_distance = 2` | More detail in far trees, for about 2% fewer FPS and more slow frames |
 
 ## Performance
 
